@@ -1,0 +1,4 @@
+# Cloud Run source build: use the CPU-only PyTorch wheel for the embedding model.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.7.1+cpu
+-r centroid_router/requirements.txt
