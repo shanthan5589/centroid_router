@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" fill="none">
+  <style>
+    .mark { color: #0d0d0d; }
+    @media (prefers-color-scheme: dark) {
+      .mark { color: #ffffff; }
+    }
+  </style>
+  <g class="mark">
+    <path
+      d="M16.5 18H26.5"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      opacity="0.38"
+    />
+    <path
+      d="M16.5 18L26 25.8"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      opacity="0.38"
+    />
+    <path
+      d="M10.5 18H16.5L26 10.2"
+      stroke="currentColor"
+      stroke-width="2.6"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+    <circle cx="8" cy="18" r="3" fill="currentColor" opacity="0.75" />
+    <circle cx="27.5" cy="9" r="3.6" fill="currentColor" />
+    <circle cx="28" cy="18" r="2.2" fill="currentColor" opacity="0.48" />
+    <circle cx="27.5" cy="27" r="2.2" fill="currentColor" opacity="0.48" />
+  </g>
+</svg>

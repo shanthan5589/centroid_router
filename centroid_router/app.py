@@ -340,7 +340,7 @@ def create_app(
 
     app = FastAPI(
         title="CentroidRouter Gateway",
-        version="0.0.1",
+        version="0.0.2",
         description="Lightweight K-Means LLM routing gateway backed by CentroidRouter.",
         lifespan=lifespan,
     )
@@ -372,7 +372,7 @@ def create_app(
         st = _state(req)
         return {
             "status": "ok",
-            "version": "0.0.1",
+            "version": "0.0.2",
             "embed_model": st.settings.embed_model or st.router.embed_model,
             "num_centroids": st.router.num_centroids,
             "cost_norm": st.router.cost_norm,

@@ -1,12 +1,19 @@
 __pycache__/
 **/__pycache__/
 *.pyc
+*.pyo
+.pytest_cache/
+
+# Secrets & environment files (never commit API keys)
 .env
 .env.*
+.env.yaml
 !.env.example
 centroid_router/.env
 centroid_router/.env.*
 !centroid_router/.env.example
+*.pem
+*.key
 
 .venv/
 .venv*
@@ -14,11 +21,8 @@ venv/
 
 /.vscode/
 
-/assets/
-/benchmarks/
 /outputs/
 /tests/
-/BENCHMARK_WALKTHROUGH.md
 
 centroid_router/frontend/node_modules/
 centroid_router/frontend/dist/

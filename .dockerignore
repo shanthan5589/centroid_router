@@ -17,7 +17,6 @@ __pycache__/
 /benchmarks/
 /outputs/
 /tests/
-/BENCHMARK_WALKTHROUGH.md
 /README.md
 centroid_router/frontend/node_modules/
 centroid_router/frontend/dist/

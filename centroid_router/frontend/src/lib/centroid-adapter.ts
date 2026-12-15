@@ -65,7 +65,7 @@ function metaFromHeaders(
 
   return {
     decision: clusterRaw !== null ? "ROUTED_CENTROID" : "PINNED_MODEL",
-    mode: requestedModel,
+    mode: clusterRaw !== null ? requestedModel : "pinned",
     requested_model: requestedModel,
     selected_model: model,
     provider: headers.get("X-Centroid-Provider-Model")?.split("/")[0] ?? "",

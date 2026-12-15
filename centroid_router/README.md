@@ -7,6 +7,8 @@ centroid_router/
 ├── artifacts/
 │   └── flagship_k32.npz
 ├── frontend/
+│   ├── public/
+│   │   └── favicon.svg
 │   ├── src/
 │   │   ├── components/
 │   │   │   ├── assistant-ui/

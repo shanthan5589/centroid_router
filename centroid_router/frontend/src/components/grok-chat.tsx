@@ -43,6 +43,8 @@ import {
 import { useAttachmentSrc } from "@/hooks/use-attachment-src";
 import {
   AUTO_PRESETS,
+  getModeDisplayName,
+  getModelDisplayName,
   refreshModelsFromBackend,
   setSelectedModel,
   useRoutingStore,
@@ -169,8 +171,8 @@ const CentroidModelPicker: FC = () => {
     ? PRESET_ICONS[matchedPreset.id]
     : CpuIcon;
   const triggerLabel = matchedPreset
-    ? `Auto · ${matchedPreset.name}`
-    : matchedCandidate?.id ?? selectedModel;
+    ? getModeDisplayName(matchedPreset.id)
+    : getModelDisplayName(matchedCandidate?.id ?? selectedModel);
 
   return (
     <DropdownMenu onOpenChange={(open) => open && void refreshModelsFromBackend()}>
@@ -230,12 +232,7 @@ const CentroidModelPicker: FC = () => {
                     {isSelected ? <CheckIcon className="size-3.5" /> : null}
                   </span>
                   <span className="min-w-0 flex-1 truncate text-sm text-foreground">
-                    {cand.id}
-                  </span>
-                  <span className="ml-2 shrink-0 text-[11px] text-muted-foreground">
-                    {cand.available
-                      ? cand.providers[0] ?? "ready"
-                      : "no key"}
+                    {getModelDisplayName(cand.id)}
                   </span>
                 </DropdownMenuItem>
               );
@@ -390,9 +387,6 @@ const MessageTimingDisplay: FC = () => {
   );
 };
 
-const formatModeLabel = (mode: string) =>
-  mode === "auto-frugal" ? "auto-cost-saving" : mode;
-
 const CentroidTelemetryDisplay: FC = () => {
   const meta = useAuiState(
     (s) =>
@@ -401,10 +395,10 @@ const CentroidTelemetryDisplay: FC = () => {
   );
   if (!meta) return null;
 
-  const routeTotalMs =
-    meta.embed_ms !== undefined && meta.route_ms !== undefined
-      ? meta.embed_ms + meta.route_ms
-      : meta.route_ms;
+  const hasActualCost = meta.actual_cost_usd != null;
+  const displayCost = hasActualCost
+    ? meta.actual_cost_usd
+    : meta.expected_cluster_cost_usd;
 
   return (
     <div className="group/route relative">
@@ -412,7 +406,7 @@ const CentroidTelemetryDisplay: FC = () => {
         type="button"
         className="ml-1 flex h-auto items-center gap-1 rounded-md px-1.5 py-0.5 font-mono text-xs text-[#6b6b6b] tabular-nums transition-colors hover:bg-[#e5e5e5] hover:text-[#0d0d0d] dark:text-[#9a9a9a] dark:hover:bg-[#2a2a2a] dark:hover:text-white"
       >
-        <span>{meta.selected_model}</span>
+        <span>{getModelDisplayName(meta.selected_model)}</span>
         {meta.fallback_used && (
           <span className="text-[10px] opacity-75">· fallback</span>
         )}
@@ -420,84 +414,37 @@ const CentroidTelemetryDisplay: FC = () => {
       <div className="pointer-events-none absolute bottom-full left-0 z-10 mb-2 scale-95 rounded-lg border border-[#e5e5e5] bg-white px-3 py-2 opacity-0 shadow-md transition-all group-hover/route:pointer-events-auto group-hover/route:scale-100 group-hover/route:opacity-100 dark:border-[#2a2a2a] dark:bg-[#1a1a1a]">
         <div className="grid min-w-[240px] gap-1.5 text-xs">
           <div className="flex items-center justify-between gap-4">
-            <span className="text-[#6b6b6b] dark:text-[#9a9a9a]">Model</span>
-            <span className="font-mono text-[#0d0d0d] dark:text-white">
-              {meta.selected_model}
+            <span className="whitespace-nowrap text-[#6b6b6b] dark:text-[#9a9a9a]">
+              Model
+            </span>
+            <span className="font-mono whitespace-nowrap text-[#0d0d0d] dark:text-white">
+              {getModelDisplayName(meta.selected_model)}
             </span>
           </div>
-          {meta.provider && (
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-[#6b6b6b] dark:text-[#9a9a9a]">
-                Provider
-              </span>
-              <span className="font-mono text-[#0d0d0d] dark:text-white">
-                {meta.provider}
-              </span>
-            </div>
-          )}
           <div className="flex items-center justify-between gap-4">
-            <span className="text-[#6b6b6b] dark:text-[#9a9a9a]">Mode</span>
-            <span className="font-mono text-[#0d0d0d] tabular-nums dark:text-white">
-              {formatModeLabel(meta.mode)}
-              {meta.lam !== undefined ? ` (\u03bb=${meta.lam})` : ""}
+            <span className="whitespace-nowrap text-[#6b6b6b] dark:text-[#9a9a9a]">
+              Mode
+            </span>
+            <span className="font-mono whitespace-nowrap text-[#0d0d0d] tabular-nums dark:text-white">
+              {getModeDisplayName(meta.mode)}
             </span>
           </div>
-          {meta.cluster_id !== undefined && (
+          {displayCost != null && (
             <div className="flex items-center justify-between gap-4">
-              <span className="text-[#6b6b6b] dark:text-[#9a9a9a]">
-                Cluster
+              <span className="whitespace-nowrap text-[#6b6b6b] dark:text-[#9a9a9a]">
+                {hasActualCost ? "Actual cost" : "Est. cost"}
               </span>
-              <span className="font-mono text-[#0d0d0d] tabular-nums dark:text-white">
-                #{meta.cluster_id}
-                {meta.cluster_similarity !== undefined
-                  ? ` (sim ${meta.cluster_similarity.toFixed(2)})`
-                  : ""}
+              <span className="font-mono whitespace-nowrap text-[#0d0d0d] tabular-nums dark:text-white">
+                {formatUsd(displayCost)}
               </span>
             </div>
           )}
-          {routeTotalMs !== undefined && (
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-[#6b6b6b] dark:text-[#9a9a9a]">
-                Route overhead
-              </span>
-              <span className="font-mono text-[#0d0d0d] tabular-nums dark:text-white">
-                {routeTotalMs.toFixed(1)}ms
-              </span>
-            </div>
-          )}
-          {meta.expected_cluster_acc !== undefined &&
-            meta.expected_cluster_acc !== null && (
-              <div className="flex items-center justify-between gap-4">
-                <span className="text-[#6b6b6b] dark:text-[#9a9a9a]">
-                  Est. acc
-                </span>
-                <span className="font-mono text-[#0d0d0d] tabular-nums dark:text-white">
-                  {(meta.expected_cluster_acc * 100).toFixed(1)}%
-                </span>
-              </div>
-            )}
-          {(meta.actual_cost_usd !== undefined &&
-            meta.actual_cost_usd !== null) ||
-          (meta.expected_cluster_cost_usd !== undefined &&
-            meta.expected_cluster_cost_usd !== null) ? (
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-[#6b6b6b] dark:text-[#9a9a9a]">
-                {meta.actual_cost_usd !== undefined &&
-                meta.actual_cost_usd !== null
-                  ? "Actual cost"
-                  : "Est. cost"}
-              </span>
-              <span className="font-mono text-[#0d0d0d] tabular-nums dark:text-white">
-                {formatUsd(
-                  meta.actual_cost_usd ?? meta.expected_cluster_cost_usd,
-                )}
-              </span>
-            </div>
-          ) : null}
           {meta.usage && (
             <div className="flex items-center justify-between gap-4">
-              <span className="text-[#6b6b6b] dark:text-[#9a9a9a]">Tokens</span>
-              <span className="font-mono text-[#0d0d0d] tabular-nums dark:text-white">
+              <span className="whitespace-nowrap text-[#6b6b6b] dark:text-[#9a9a9a]">
+                Tokens
+              </span>
+              <span className="font-mono whitespace-nowrap text-[#0d0d0d] tabular-nums dark:text-white">
                 {meta.usage.total_tokens ||
                   meta.usage.prompt_tokens + meta.usage.completion_tokens}{" "}
                 ({meta.usage.prompt_tokens} in · {meta.usage.completion_tokens}{" "}
@@ -507,11 +454,13 @@ const CentroidTelemetryDisplay: FC = () => {
           )}
           {meta.fallback_used && (
             <div className="flex items-center justify-between gap-4">
-              <span className="text-[#6b6b6b] dark:text-[#9a9a9a]">
+              <span className="whitespace-nowrap text-[#6b6b6b] dark:text-[#9a9a9a]">
                 Fallback
               </span>
-              <span className="font-mono text-[#0d0d0d] dark:text-white">
-                Yes ({meta.attempts.length} attempts)
+              <span className="font-mono whitespace-nowrap text-[#0d0d0d] dark:text-white">
+                {meta.attempts?.length
+                  ? `Yes (${meta.attempts.length} attempts)`
+                  : "Yes"}
               </span>
             </div>
           )}
