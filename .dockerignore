@@ -18,6 +18,7 @@ __pycache__/
 /outputs/
 /tests/
 /README.md
+cloudbuild.yaml
 centroid_router/frontend/node_modules/
 centroid_router/frontend/dist/
 centroid_router/frontend/*.tsbuildinfo

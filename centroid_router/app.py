@@ -15,7 +15,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
-from sentence_transformers import SentenceTransformer
 
 from .config import (
     ROUTING_PRESETS,
@@ -25,6 +24,7 @@ from .config import (
     load_settings,
     resolve_routing_mode,
 )
+from .embedder import load_embedder
 from .inference import CentroidInferenceRouter, CostNormMode, RouteDecision
 from .llm_client import (
     ProviderDispatchError,
@@ -308,7 +308,7 @@ def create_app(
         cfg = settings or load_settings()
         loaded_router = router or CentroidInferenceRouter.load(cfg.artifact_path)
         embed_name = cfg.embed_model or loaded_router.embed_model
-        loaded_embedder = embedder or await run_in_threadpool(SentenceTransformer, embed_name)
+        loaded_embedder = embedder or await run_in_threadpool(load_embedder, embed_name)
         if embedder is None:
             await run_in_threadpool(
                 loaded_embedder.encode,
