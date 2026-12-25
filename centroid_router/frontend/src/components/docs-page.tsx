@@ -14,7 +14,6 @@ import {
   PlayIcon,
   RocketIcon,
   RouteIcon,
-  ServerIcon,
   SlidersHorizontalIcon,
   SunIcon,
   TerminalIcon,
@@ -30,7 +29,6 @@ import {
   type RefObject,
 } from "react";
 import {
-  CodeBlock,
   CodeTabs,
   CopyButton,
   type CodeTabItem,
@@ -106,8 +104,8 @@ const SECTION_IDS = [
   "modes",
   "try-route",
   "endpoints",
-  "configuration",
-  "deployment",
+  "environment-variables",
+  "conclusion",
 ] as const;
 
 type SectionId = (typeof SECTION_IDS)[number];
@@ -132,11 +130,11 @@ const NAV_GROUPS: ReadonlyArray<{
       { id: "try-route", label: "Dry-Run Tester", icon: PlayIcon },
       { id: "endpoints", label: "API Reference", icon: TerminalIcon },
       {
-        id: "configuration",
-        label: "Configuration",
+        id: "environment-variables",
+        label: "Environment variables",
         icon: SlidersHorizontalIcon,
       },
-      { id: "deployment", label: "Deployment", icon: ServerIcon },
+      { id: "conclusion", label: "Conclusion", icon: ArrowRightIcon },
     ],
   },
 ];
@@ -148,59 +146,40 @@ interface ResourceLink {
 }
 
 const PRESET_BEHAVIORS: Record<PresetId, string> = {
-  "auto-accurate": "Maximize accuracy inside the winning cluster",
-  "auto-cost-saving": "Save cost while preserving accuracy",
+  "auto-accurate": "Prioritize accuracy in the matched cluster",
+  "auto-cost-saving": "Prioritize lower cost while considering accuracy",
 };
-
-const PROVIDER_KEYS = [
-  {
-    key: "OPENROUTER_API_KEY",
-    desc: "OpenRouter-backed targets",
-  },
-  {
-    key: "OPENAI_API_KEY",
-    desc: "Direct OpenAI targets",
-  },
-  {
-    key: "GROQ_API_KEY",
-    desc: "Direct Groq targets",
-  },
-  {
-    key: "MODELSCOPE_API_KEY",
-    desc: "Modelscope targets",
-  },
-] as const;
 
 const ENV_ROWS = [
   {
     name: "CENTROID_DEFAULT_LAM",
     def: "0.10",
-    desc: "Default lambda for auto and pinned requests",
+    desc: "Default λ for auto and pinned routing",
   },
   {
     name: "CENTROID_DEFAULT_COST_NORM",
     def: "global",
-    desc: "Cost normalization mode (global or cluster)",
+    desc: "Cost scaling mode: global or per cluster",
   },
   {
     name: "CENTROID_MAX_FALLBACKS",
     def: "3",
-    desc: "Maximum ranked candidates tried per request",
+    desc: "Maximum candidate models tried, including the first",
   },
   {
     name: "CENTROID_REQUEST_TIMEOUT_S",
     def: "120",
-    desc: "Upstream LLM request timeout in seconds",
+    desc: "Upstream model request timeout, in seconds",
   },
   {
     name: "CENTROID_ARTIFACT_PATH",
     def: "artifacts/flagship_k32.npz",
-    desc: "Router .npz artifact path override",
+    desc: "Saved routing artifact (.npz) path",
   },
   {
     name: "CENTROID_REGISTRY_PATH",
     def: "models_registry.yaml",
-    desc: "Provider registry YAML path override",
+    desc: "Provider registry YAML path",
   },
   {
     name: "CENTROID_EMBED_MODEL",
@@ -210,7 +189,7 @@ const ENV_ROWS = [
   {
     name: "CENTROID_CORS_ORIGINS",
     def: "http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173",
-    desc: "Comma-separated allowed browser origins",
+    desc: "Comma-separated browser origins allowed to call the gateway",
   },
 ] as const;
 
@@ -281,6 +260,16 @@ const RESPONSE_HEADERS = [
   },
 ] as const;
 
+function renderBreakableCommas(value: string) {
+  return value.split(",").map((part, index) => (
+    <Fragment key={`${part}-${index}`}>
+      {index > 0 && ","}
+      {index > 0 && <wbr />}
+      {part}
+    </Fragment>
+  ));
+}
+
 function resolveGatewayBaseUrl(): string {
   const configured = (import.meta.env.VITE_API_BASE_URL as string | undefined)
     ?.trim()
@@ -345,8 +334,9 @@ function useActiveSection(
 const SidebarNav: FC<{
   activeSection: SectionId;
   resources: readonly ResourceLink[];
-  onNavigate?: () => void;
-}> = ({ activeSection, resources, onNavigate }) => (
+  onNavigate: (id: SectionId) => void;
+  onResourceNavigate?: () => void;
+}> = ({ activeSection, resources, onNavigate, onResourceNavigate }) => (
   <nav aria-label="Documentation" className="space-y-6">
     {NAV_GROUPS.map((group) => (
       <div key={group.label} className="space-y-1">
@@ -361,7 +351,10 @@ const SidebarNav: FC<{
               key={item.id}
               href={`#${item.id}`}
               aria-current={active ? "location" : undefined}
-              onClick={onNavigate}
+              onClick={(event) => {
+                event.preventDefault();
+                onNavigate(item.id);
+              }}
               className={cn(
                 "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm transition-colors",
                 focusRing,
@@ -395,7 +388,7 @@ const SidebarNav: FC<{
             href={resource.href}
             target="_blank"
             rel="noreferrer"
-            onClick={onNavigate}
+            onClick={onResourceNavigate}
             className={cn(
               "flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground",
               focusRing,
@@ -419,16 +412,6 @@ function TableShell({ children }: { children: ReactNode }) {
       {children}
     </div>
   );
-}
-
-function renderBreakableCommas(value: string) {
-  return value.split(",").map((part, index) => (
-    <Fragment key={`${part}-${index}`}>
-      {index > 0 && ","}
-      {index > 0 && <wbr />}
-      {part}
-    </Fragment>
-  ));
 }
 
 function MethodLabel({ method }: { method: "GET" | "POST" }) {
@@ -637,12 +620,6 @@ console.log(response.choices[0]?.message?.content);`;
     },
   ];
 
-  const dockerSnippet = `docker build -t centroid-router .
-docker run --rm -p 8080:8080 --env-file .env centroid-router`;
-
-  const localProdSnippet = `npm --prefix centroid_router/frontend run build
-uvicorn centroid_router.app:app --host 0.0.0.0 --port 8000`;
-
   const runDryRoute = async () => {
     const trimmed = testPrompt.trim();
     if (!trimmed || routeLoading) return;
@@ -688,6 +665,23 @@ uvicorn centroid_router.app:app --host 0.0.0.0 --port 8000`;
   const selectedUnavailable =
     routeResult !== null && selectedCandidate?.available === false;
   const fallbackCallable = routeResult?.selected_available_model ?? null;
+  const navigateToSection = (id: SectionId) => {
+    const container = scrollRef.current;
+    const section = document.getElementById(id);
+    if (container && section) {
+      const containerTop = container.getBoundingClientRect().top;
+      const sectionTop = section.getBoundingClientRect().top;
+      const scrollMarginTop =
+        Number.parseFloat(window.getComputedStyle(section).scrollMarginTop) || 0;
+      const top = Math.max(
+        0,
+        container.scrollTop + sectionTop - containerTop - scrollMarginTop,
+      );
+      container.scrollTo({ top, behavior: "smooth" });
+      window.history.replaceState(null, "", `#${id}`);
+    }
+    setMobileNavOpen(false);
+  };
 
   return (
     <div className="flex h-dvh w-screen flex-col overflow-hidden bg-background text-foreground">
@@ -721,11 +715,12 @@ uvicorn centroid_router.app:app --host 0.0.0.0 --port 8000`;
                 <CentroidMark className="gap-2 [&_svg]:h-5 [&_svg]:w-5 [&_span]:text-sm" />
                 <span className="font-normal text-muted-foreground">Docs</span>
               </SheetTitle>
-              <div className="flex-1 overflow-y-auto px-3 py-4">
+              <div className="flex-1 overflow-y-auto overscroll-y-contain px-3 py-4">
                 <SidebarNav
                   activeSection={activeSection}
                   resources={resources}
-                  onNavigate={() => setMobileNavOpen(false)}
+                  onNavigate={navigateToSection}
+                  onResourceNavigate={() => setMobileNavOpen(false)}
                 />
               </div>
             </SheetContent>
@@ -801,13 +796,17 @@ uvicorn centroid_router.app:app --host 0.0.0.0 --port 8000`;
       </header>
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
-        <aside className="hidden w-56 shrink-0 overflow-y-auto border-r border-border bg-muted/20 px-3 py-6 lg:block">
-          <SidebarNav activeSection={activeSection} resources={resources} />
+        <aside className="hidden w-56 shrink-0 overflow-y-auto overscroll-y-contain border-r border-border bg-muted/20 px-3 py-6 lg:block">
+          <SidebarNav
+            activeSection={activeSection}
+            resources={resources}
+            onNavigate={navigateToSection}
+          />
         </aside>
 
           <div
             ref={scrollRef}
-            className="min-w-0 flex-1 overflow-y-auto scroll-smooth"
+            className="min-w-0 flex-1 overflow-y-auto overscroll-y-contain scroll-smooth"
           >
             <div className="mx-auto w-full max-w-4xl px-4 py-8 pb-12 sm:px-6 md:px-8 lg:py-10">
               <main id="docs-content" className="space-y-14">
@@ -837,6 +836,10 @@ uvicorn centroid_router.app:app --host 0.0.0.0 --port 8000`;
               <div className="flex flex-wrap items-center gap-2.5">
                 <a
                   href="#api"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    navigateToSection("api");
+                  }}
                   className={cn(
                     "inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90",
                     focusRing,
@@ -922,7 +925,7 @@ uvicorn centroid_router.app:app --host 0.0.0.0 --port 8000`;
               <SectionHeading
                 id="modes"
                 title="Routing Modes & Models"
-                subtitle="Compare preset tradeoffs and the candidate models currently available to this gateway."
+                subtitle="Model value and its behaviour"
               />
 
               <TableShell>
@@ -993,7 +996,14 @@ uvicorn centroid_router.app:app --host 0.0.0.0 --port 8000`;
                 </table>
               </TableShell>
 
-                <div className="space-y-2.5 rounded-xl border border-border px-4 py-3">
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                <InlineCode>λ</InlineCode> (lambda) controls the cost penalty:
+                lower values favor accuracy; higher values favor lower cost.
+                Active models are enabled and have at least one configured
+                provider API key.
+              </p>
+
+              <div className="space-y-2.5 rounded-xl border border-border px-4 py-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-base font-semibold tracking-tight text-foreground">
                     Candidate pool
@@ -1060,7 +1070,7 @@ uvicorn centroid_router.app:app --host 0.0.0.0 --port 8000`;
               <SectionHeading
                 id="try-route"
                 title="Dry-Run Routing Tester"
-                subtitle="Inspect how Centroid Router scores and ranks candidates for a prompt without calling an upstream LLM."
+                subtitle="Preview candidate rankings without an upstream LLM call."
               />
 
               <form
@@ -1386,208 +1396,103 @@ uvicorn centroid_router.app:app --host 0.0.0.0 --port 8000`;
                     Authentication
                   </h3>
                   <p className="text-sm leading-relaxed text-muted-foreground">
-                    Provider credentials are configured on the server, usually
-                    in its <InlineCode>.env</InlineCode> file. The gateway does
-                    not validate client bearer tokens; SDKs that require a key
-                    can send any non-empty placeholder.
+                    Provider API keys are configured on the server, usually in{" "}
+                    <InlineCode>.env</InlineCode>. The gateway does not check
+                    client bearer tokens. SDKs that require an API key can use
+                    any non-empty placeholder; the gateway uses its server-side
+                    provider keys.
                   </p>
                 </div>
                 <div className="space-y-1">
                   <h3 className="text-sm font-semibold text-foreground">
-                    Request scope
+                    Request requirements
                   </h3>
                   <p className="text-sm leading-relaxed text-muted-foreground">
-                    Include at least one non-empty user message. The gateway
-                    forwards messages, temperature, max_tokens, and stream.
+                    Send at least one non-empty <InlineCode>user</InlineCode>{" "}
+                    message. The gateway forwards <InlineCode>messages</InlineCode>,{" "}
+                    <InlineCode>temperature</InlineCode>,{" "}
+                    <InlineCode>max_tokens</InlineCode>, and{" "}
+                    <InlineCode>stream</InlineCode> to the selected provider.
                   </p>
                 </div>
               </div>
             </section>
 
-            {/* Configuration */}
             <section
-              id="configuration"
-              aria-labelledby="configuration-title"
-              className="scroll-mt-6 space-y-6"
+              id="environment-variables"
+              aria-labelledby="environment-variables-title"
+              className="scroll-mt-6 space-y-5"
             >
               <SectionHeading
-                id="configuration"
-                title="Configuration & Model Registry"
-                subtitle="Provider keys, failover targets, ONNX embeddings, and runtime environment variables."
+                id="environment-variables"
+                title="Environment variables"
+                subtitle="Backend settings and defaults."
               />
-
-              <div className="space-y-3">
-                <SubHeading title="Provider keys" />
-                <TableShell>
-                  <table className="w-full border-collapse text-left max-sm:block">
-                    <thead className="border-b border-border bg-muted/50 text-[11px] tracking-wider text-muted-foreground uppercase max-sm:sr-only">
-                      <tr>
-                        <th className="px-4 py-2.5 font-medium">Variable</th>
-                        <th className="px-4 py-2.5 font-medium">Used for</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border text-sm max-sm:block">
-                      {PROVIDER_KEYS.map((row) => (
-                        <tr
-                          key={row.key}
-                          className="max-sm:flex max-sm:flex-col max-sm:gap-1 max-sm:px-4 max-sm:py-3"
+              <TableShell>
+                <table className="w-full border-collapse text-left max-sm:block">
+                  <thead className="border-b border-border bg-muted/50 text-[11px] tracking-wider text-muted-foreground uppercase max-sm:sr-only">
+                    <tr>
+                      <th className="px-4 py-2.5 font-medium">Variable</th>
+                      <th className="px-4 py-2.5 font-medium">Default</th>
+                      <th className="px-4 py-2.5 font-medium">Description</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border text-sm max-sm:block">
+                    {ENV_ROWS.map((row) => (
+                      <tr
+                        key={row.name}
+                        className="max-sm:flex max-sm:flex-col max-sm:gap-1 max-sm:px-4 max-sm:py-3"
+                      >
+                        <td className="px-4 py-2.5 align-top font-mono text-xs whitespace-nowrap text-foreground max-sm:whitespace-normal max-sm:break-words max-sm:p-0">
+                          {row.name}
+                        </td>
+                        <td
+                          className="max-w-[14rem] px-4 py-2.5 align-top font-mono text-xs text-muted-foreground max-sm:max-w-none max-sm:p-0"
+                          title={row.def}
                         >
-                          <td className="max-w-xs px-4 py-2.5 align-top font-mono text-xs text-foreground max-sm:max-w-none max-sm:p-0">
-                            <span className="break-words">{row.key}</span>
-                          </td>
-                          <td className="px-4 py-2.5 align-top text-muted-foreground max-sm:p-0">
-                            {row.desc}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </TableShell>
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  At startup, the gateway reads{" "}
-                  <InlineCode>models_registry.yaml</InlineCode>. Each candidate
-                  model can have one or more provider routes, and each route
-                  names the server environment variable that holds its API
-                  key. A model is available when it is enabled and at least
-                  one route has a configured key. To change a route, edit the
-                  registry and restart the gateway.
-                </p>
-                <aside
-                  aria-labelledby="failover-behavior-title"
-                  className="space-y-1 rounded-lg border border-border px-4 py-3"
-                >
-                  <h3
-                    id="failover-behavior-title"
-                    className="text-sm font-semibold text-foreground"
-                  >
-                    Failover behavior
-                  </h3>
-                  <p className="text-sm leading-relaxed text-muted-foreground">
-                    For each model, the gateway tries active provider routes
-                    in listed order. If all routes fail, it tries the next
-                    ranked model. <InlineCode>CENTROID_MAX_FALLBACKS</InlineCode>{" "}
-                    sets how many ranked models it tries per request, including
-                    the first one (default: 3).
-                  </p>
-                </aside>
-              </div>
-
-              <div className="space-y-3">
-                <SubHeading title="Embeddings & registry" />
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  Centroid Router converts each prompt into a list of numbers
-                  (an embedding) with ONNX Runtime, then uses it to choose a
-                  candidate. PyTorch is not needed. <InlineCode>api_base</InlineCode>{" "}
-                  is the URL of an OpenAI-compatible provider. Changing the
-                  URL for an existing candidate does not change the saved
-                  routing model, so no retraining is needed. Adding a new
-                  candidate is different and may require rebuilding the
-                  routing artifact.
-                </p>
-              </div>
-
-              <div className="space-y-3">
-                <SubHeading
-                  title="Environment variables"
-                  description="Optional overrides read when the backend starts."
-                />
-                <TableShell>
-                  <table className="w-full border-collapse text-left max-sm:block">
-                    <thead className="border-b border-border bg-muted/50 text-[11px] tracking-wider text-muted-foreground uppercase max-sm:sr-only">
-                      <tr>
-                        <th className="px-4 py-2.5 font-medium">Variable</th>
-                        <th className="px-4 py-2.5 font-medium">Default</th>
-                        <th className="px-4 py-2.5 font-medium">Description</th>
+                          <span className="text-muted-foreground/80 sm:hidden">
+                            Default:{" "}
+                          </span>
+                          <span className="break-words">
+                            {renderBreakableCommas(row.def)}
+                          </span>
+                        </td>
+                        <td className="px-4 py-2.5 align-top text-muted-foreground max-sm:p-0">
+                          {row.desc}
+                        </td>
                       </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border text-sm max-sm:block">
-                      {ENV_ROWS.map((row) => (
-                        <tr
-                          key={row.name}
-                          className="max-sm:flex max-sm:flex-col max-sm:gap-1 max-sm:px-4 max-sm:py-3"
-                        >
-                          <td className="px-4 py-2.5 align-top font-mono text-xs whitespace-nowrap text-foreground max-sm:whitespace-normal max-sm:break-words max-sm:p-0">
-                            {row.name}
-                          </td>
-                          <td
-                            className="max-w-[14rem] px-4 py-2.5 align-top font-mono text-xs text-muted-foreground max-sm:max-w-none max-sm:p-0"
-                            title={row.def}
-                          >
-                            <span className="text-muted-foreground/80 sm:hidden">
-                              Default:{" "}
-                            </span>
-                            <span className="break-words">
-                              {renderBreakableCommas(row.def)}
-                            </span>
-                          </td>
-                          <td className="px-4 py-2.5 align-top text-muted-foreground max-sm:p-0">
-                            {row.desc}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </TableShell>
-              </div>
+                    ))}
+                  </tbody>
+                </table>
+              </TableShell>
             </section>
 
-            {/* Deployment */}
             <section
-              id="deployment"
-              aria-labelledby="deployment-title"
-              className="scroll-mt-6 space-y-6"
+              id="conclusion"
+              aria-labelledby="conclusion-title"
+              className="scroll-mt-6 space-y-4"
             >
               <SectionHeading
-                id="deployment"
-                title="Production & Docker Deployment"
-                subtitle="Deploy with Docker, a local production build, or Cloud Run."
+                id="conclusion"
+                title="Conclusion"
+                subtitle="Centroid Router routes OpenAI-compatible chat requests to candidate models."
               />
-
-              <div className="space-y-3">
-                <SubHeading title="Docker" />
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  The image builds the frontend, includes the ONNX embedding
-                  weights, and serves the UI and API on port{" "}
-                  <InlineCode>8080</InlineCode>. The local{" "}
-                  <InlineCode>.env</InlineCode> file is excluded from the image;
-                  provide provider keys at startup with{" "}
-                  <InlineCode>--env-file</InlineCode>.
-                </p>
-                <CodeBlock
-                  code={dockerSnippet}
-                  language="bash"
-                  title="Build and run the image"
-                />
-              </div>
-
-              <div className="space-y-3">
-                <SubHeading title="Local production build" />
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  FastAPI serves the built frontend from{" "}
-                  <InlineCode>frontend/dist</InlineCode> automatically. Build
-                  the SPA and start the gateway as a single process:
-                </p>
-                <CodeBlock
-                  code={localProdSnippet}
-                  language="bash"
-                  title="Build the frontend and start the gateway"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <SubHeading title="Google Cloud Run" />
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  The included <InlineCode>cloudbuild.yaml</InlineCode> builds,
-                  caches, and deploys the container through Cloud Build.
-                </p>
-              </div>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                Choose a preset focused on accuracy or cost for automatic
+                routing, or specify a model ID to pin the request.
+              </p>
             </section>
+
               </main>
 
               <footer className="mt-14 flex flex-col gap-2 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
                 <p>Centroid Router · MIT License</p>
                 <a
                   href="#overview"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    navigateToSection("overview");
+                  }}
                   className={cn(
                     "rounded-sm transition-colors hover:text-foreground",
                     focusRing,

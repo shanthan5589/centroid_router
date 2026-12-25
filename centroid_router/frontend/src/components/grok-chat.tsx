@@ -17,6 +17,7 @@ import {
   Coins,
   CopyIcon,
   CpuIcon,
+  GithubIcon,
   Mic,
   PencilIcon,
   RefreshCwIcon,
@@ -59,17 +60,29 @@ export const GrokChat: FC<{ onOpenDocs?: () => void }> = ({
     <CloneThreadShell onOpenDocs={onOpenDocs}>
       <ThreadPrimitive.Root className="relative flex h-full flex-col items-stretch bg-[#fdfdfd] px-4 dark:bg-[#141414]">
         {onOpenDocs && (
-          <a
-            href="/docs"
-            onClick={(e) => {
-              e.preventDefault();
-              onOpenDocs();
-            }}
-            className="absolute top-3 right-4 z-10 inline-flex h-8 items-center gap-1.5 rounded-full border border-[#e5e5e5] bg-[#f8f8f8] px-3 text-xs font-medium text-[#6b6b6b] transition-colors hover:bg-[#f0f0f0] hover:text-[#0d0d0d] dark:border-[#2a2a2a] dark:bg-[#212121] dark:text-[#9a9a9a] dark:hover:bg-[#2a2a2a] dark:hover:text-white"
-          >
-            <BookOpenIcon className="size-3.5" />
-            <span>API &amp; Docs</span>
-          </a>
+          <div className="absolute top-3 right-4 z-10 inline-flex items-center gap-1.5">
+            <a
+              href="https://github.com/shanthan5589/centroid_router"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Centroid Router on GitHub"
+              title="Centroid Router on GitHub"
+              className="inline-flex size-8 items-center justify-center rounded-full border border-[#e5e5e5] bg-[#f8f8f8] text-[#6b6b6b] transition-colors hover:bg-[#f0f0f0] hover:text-[#0d0d0d] dark:border-[#2a2a2a] dark:bg-[#212121] dark:text-[#9a9a9a] dark:hover:bg-[#2a2a2a] dark:hover:text-white"
+            >
+              <GithubIcon className="size-4" />
+            </a>
+            <a
+              href="/docs"
+              onClick={(e) => {
+                e.preventDefault();
+                onOpenDocs();
+              }}
+              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#e5e5e5] bg-[#f8f8f8] px-3 text-xs font-medium text-[#6b6b6b] transition-colors hover:bg-[#f0f0f0] hover:text-[#0d0d0d] dark:border-[#2a2a2a] dark:bg-[#212121] dark:text-[#9a9a9a] dark:hover:bg-[#2a2a2a] dark:hover:text-white"
+            >
+              <BookOpenIcon className="size-3.5" />
+              <span>API &amp; Docs</span>
+            </a>
+          </div>
         )}
         <AuiIf condition={(s) => s.thread.isEmpty}>
           <div className="flex h-full flex-col items-center justify-center">
