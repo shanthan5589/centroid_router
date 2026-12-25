@@ -809,7 +809,7 @@ console.log(response.choices[0]?.message?.content);`;
             className="min-w-0 flex-1 overflow-y-auto overscroll-y-contain scroll-smooth"
           >
             <div className="mx-auto w-full max-w-4xl px-4 py-8 pb-12 sm:px-6 md:px-8 lg:py-10">
-              <main id="docs-content" className="space-y-14">
+              <main id="docs-content" className="space-y-16 sm:space-y-14">
                 {/* Overview */}
             <section
               id="overview"
@@ -941,7 +941,7 @@ console.log(response.choices[0]?.message?.content);`;
                     {AUTO_PRESETS.map((preset) => (
                       <tr
                         key={preset.id}
-                        className="max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center max-sm:gap-x-3 max-sm:gap-y-1.5 max-sm:px-4 max-sm:py-3"
+                        className="max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center max-sm:gap-x-3 max-sm:gap-y-2 max-sm:px-4 max-sm:py-4"
                       >
                         <td className="px-4 py-2.5 whitespace-nowrap max-sm:col-start-1 max-sm:row-start-1 max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-1.5 max-sm:p-0 max-sm:whitespace-normal">
                           <InlineCode>{preset.id}</InlineCode>
@@ -957,7 +957,7 @@ console.log(response.choices[0]?.message?.content);`;
                         </td>
                       </tr>
                     ))}
-                    <tr className="max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center max-sm:gap-x-3 max-sm:gap-y-1.5 max-sm:px-4 max-sm:py-3">
+                    <tr className="max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center max-sm:gap-x-3 max-sm:gap-y-2 max-sm:px-4 max-sm:py-4">
                       <td className="px-4 py-2.5 whitespace-nowrap max-sm:col-start-1 max-sm:row-start-1 max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-1.5 max-sm:p-0 max-sm:whitespace-normal">
                         <InlineCode>auto</InlineCode>{" "}
                         <span className="text-xs text-muted-foreground">/</span>{" "}
@@ -974,7 +974,7 @@ console.log(response.choices[0]?.message?.content);`;
                         {defaultLam}
                       </td>
                     </tr>
-                    <tr className="max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center max-sm:gap-x-3 max-sm:gap-y-1.5 max-sm:px-4 max-sm:py-3">
+                    <tr className="max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center max-sm:gap-x-3 max-sm:gap-y-2 max-sm:px-4 max-sm:py-4">
                       <td className="px-4 py-2.5 whitespace-nowrap max-sm:col-start-1 max-sm:row-start-1 max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-1.5 max-sm:p-0 max-sm:whitespace-normal">
                         <InlineCode>&lt;model-id&gt;</InlineCode>{" "}
                         <span className="text-xs text-muted-foreground">
@@ -1016,7 +1016,7 @@ console.log(response.choices[0]?.message?.content);`;
                   {candidates.map((cand) => (
                     <div
                       key={cand.id}
-                      className="flex min-w-0 items-start justify-between gap-3 border-b border-border py-2.5 last:border-b-0"
+                      className="flex min-w-0 items-start justify-between gap-3 border-b border-border py-2.5 last:border-b-0 max-sm:py-3"
                     >
                       <div className="min-w-0">
                         <div
@@ -1078,7 +1078,7 @@ console.log(response.choices[0]?.message?.content);`;
                   event.preventDefault();
                   void runDryRoute();
                 }}
-                className="space-y-3 rounded-xl border border-border bg-card p-4"
+                className="space-y-3 rounded-xl border border-border bg-card p-4 max-sm:space-y-4"
               >
                 <div className="flex items-center gap-2">
                   <MethodLabel method="POST" />
@@ -1262,7 +1262,7 @@ console.log(response.choices[0]?.message?.content);`;
                                 <tr
                                   key={candidate.model}
                                   className={cn(
-                                    "max-sm:grid max-sm:grid-cols-3 max-sm:items-center max-sm:gap-x-2 max-sm:gap-y-2 max-sm:px-3 max-sm:py-3",
+                                    "max-sm:grid max-sm:grid-cols-3 max-sm:items-center max-sm:gap-x-2 max-sm:gap-y-3 max-sm:px-3 max-sm:py-4",
                                     selected && "bg-accent/50",
                                   )}
                                 >
@@ -1275,19 +1275,19 @@ console.log(response.choices[0]?.message?.content);`;
                                     </div>
                                   </td>
                                   <td className="px-3 py-2 text-right font-mono text-foreground tabular-nums max-sm:col-start-1 max-sm:row-start-2 max-sm:p-0 max-sm:text-left">
-                                    <span className="hidden font-sans text-[9px] font-medium tracking-wider text-muted-foreground uppercase max-sm:block">
+                                    <span className="hidden font-sans text-[10px] font-medium tracking-wider text-muted-foreground uppercase max-sm:block">
                                       Net score
                                     </span>
                                     {candidate.net_score.toFixed(4)}
                                   </td>
                                   <td className="px-3 py-2 text-right font-mono text-muted-foreground tabular-nums max-sm:col-start-2 max-sm:row-start-2 max-sm:p-0 max-sm:text-left">
-                                    <span className="hidden font-sans text-[9px] font-medium tracking-wider text-muted-foreground uppercase max-sm:block">
+                                    <span className="hidden font-sans text-[10px] font-medium tracking-wider text-muted-foreground uppercase max-sm:block">
                                       Est. acc
                                     </span>
                                     {(candidate.avg_acc * 100).toFixed(1)}%
                                   </td>
                                   <td className="px-3 py-2 text-right font-mono text-muted-foreground tabular-nums max-sm:col-start-3 max-sm:row-start-2 max-sm:p-0 max-sm:text-left">
-                                    <span className="hidden font-sans text-[9px] font-medium tracking-wider text-muted-foreground uppercase max-sm:block">
+                                    <span className="hidden font-sans text-[10px] font-medium tracking-wider text-muted-foreground uppercase max-sm:block">
                                       Est. cost
                                     </span>
                                     ${candidate.avg_cost_usd.toFixed(5)}
@@ -1331,7 +1331,7 @@ console.log(response.choices[0]?.message?.content);`;
                 {ENDPOINTS.map((endpoint) => (
                   <div
                     key={`${endpoint.method} ${endpoint.path}`}
-                    className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:gap-4"
+                    className="flex flex-col gap-2.5 px-4 py-4 sm:flex-row sm:gap-4 sm:py-3"
                   >
                     <div className="flex shrink-0 flex-wrap items-center gap-2 sm:w-64">
                       <MethodLabel method={endpoint.method} />
@@ -1368,7 +1368,7 @@ console.log(response.choices[0]?.message?.content);`;
                       {RESPONSE_HEADERS.map((header) => (
                         <tr
                           key={header.name}
-                          className="max-sm:flex max-sm:flex-col max-sm:gap-1 max-sm:px-4 max-sm:py-3"
+                          className="max-sm:flex max-sm:flex-col max-sm:gap-1.5 max-sm:px-4 max-sm:py-4"
                         >
                           <td className="px-4 py-2.5 whitespace-nowrap max-sm:p-0">
                             <code className="font-mono text-xs text-foreground">
@@ -1441,7 +1441,7 @@ console.log(response.choices[0]?.message?.content);`;
                     {ENV_ROWS.map((row) => (
                       <tr
                         key={row.name}
-                        className="max-sm:flex max-sm:flex-col max-sm:gap-1 max-sm:px-4 max-sm:py-3"
+                        className="max-sm:flex max-sm:flex-col max-sm:gap-1.5 max-sm:px-4 max-sm:py-4"
                       >
                         <td className="px-4 py-2.5 align-top font-mono text-xs whitespace-nowrap text-foreground max-sm:whitespace-normal max-sm:break-words max-sm:p-0">
                           {row.name}

@@ -13,7 +13,9 @@ import {
   ArrowUpIcon,
   BookOpenIcon,
   CheckIcon,
+  ChevronLeftIcon,
   ChevronDownIcon,
+  ChevronRightIcon,
   Coins,
   CopyIcon,
   CpuIcon,
@@ -27,7 +29,7 @@ import {
   ThumbsUp,
   XIcon,
 } from "lucide-react";
-import { useEffect, type FC } from "react";
+import { useEffect, useState, type FC } from "react";
 import { CloneThreadShell } from "@/components/clone-thread-shell";
 import { CentroidMark } from "@/components/icons/centroid-mark";
 import { MarkdownText } from "@/components/assistant-ui/markdown-text";
@@ -187,6 +189,7 @@ const PRESET_ICONS = {
 
 const CentroidModelPicker: FC = () => {
   const { selectedModel, candidates } = useRoutingStore();
+  const [showMoreModels, setShowMoreModels] = useState(false);
 
   useEffect(() => {
     void refreshModelsFromBackend();
@@ -201,72 +204,118 @@ const CentroidModelPicker: FC = () => {
   const triggerLabel = matchedPreset
     ? getModeDisplayName(matchedPreset.id)
     : getModelDisplayName(matchedCandidate?.id ?? selectedModel);
+  const renderCandidateItems = (compact = false) =>
+    candidates.map((cand) => {
+      const isSelected = cand.id === selectedModel;
+      return (
+        <DropdownMenuItem
+          key={cand.id}
+          disabled={!cand.available}
+          onClick={() => cand.available && setSelectedModel(cand.id)}
+          className={`flex items-center gap-2.5 ${compact ? "py-1" : "py-1.5"}`}
+        >
+          <span className="flex size-3.5 shrink-0 items-center justify-center text-[#0d0d0d] dark:text-white">
+            {isSelected ? <CheckIcon className="size-3.5" /> : null}
+          </span>
+          <span className="min-w-0 flex-1 truncate text-sm text-foreground">
+            {getModelDisplayName(cand.id)}
+          </span>
+        </DropdownMenuItem>
+      );
+    });
 
   return (
-    <DropdownMenu onOpenChange={(open) => open && void refreshModelsFromBackend()}>
-      <DropdownMenuTrigger className="mb-0.5 flex h-9 shrink-0 items-center gap-2 rounded-full px-2.5 text-[#0d0d0d] outline-none hover:bg-[#f0f0f0] focus:outline-none focus-visible:outline-none dark:text-white dark:hover:bg-[#2a2a2a]">
+    <DropdownMenu
+      onOpenChange={(open) => {
+        if (open) void refreshModelsFromBackend();
+        else setShowMoreModels(false);
+      }}
+    >
+      <DropdownMenuTrigger
+        aria-label={`Selected mode: ${triggerLabel}`}
+        className="mb-0.5 flex h-9 shrink-0 items-center gap-2 rounded-full px-2.5 text-[#0d0d0d] outline-none hover:bg-[#f0f0f0] focus:outline-none focus-visible:outline-none dark:text-white dark:hover:bg-[#2a2a2a]"
+      >
         <CurrentIcon width={18} height={18} className="shrink-0" />
-        <div className="flex items-center gap-1 overflow-hidden transition-[max-width,opacity] duration-300 group-data-[empty=false]/composer:max-w-0 group-data-[empty=false]/composer:opacity-0 group-data-[empty=true]/composer:max-w-44 group-data-[empty=true]/composer:opacity-100">
+        <div className="hidden items-center gap-1 overflow-hidden transition-[max-width,opacity] duration-300 group-data-[empty=false]/composer:max-w-0 group-data-[empty=false]/composer:opacity-0 group-data-[empty=true]/composer:max-w-44 group-data-[empty=true]/composer:opacity-100 sm:flex">
           <span className="truncate text-sm font-semibold whitespace-nowrap">
             {triggerLabel}
           </span>
           <ChevronDownIcon width={16} height={16} className="shrink-0" />
         </div>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" side="bottom" className="min-w-60">
-        {AUTO_PRESETS.map((preset) => {
-          const Icon = PRESET_ICONS[preset.id];
-          const isSelected = preset.id === selectedModel;
-          return (
+      <DropdownMenuContent
+        align="end"
+        side="bottom"
+        className="min-w-60 max-sm:overflow-x-hidden max-sm:overflow-y-auto"
+      >
+        {showMoreModels ? (
+          <>
             <DropdownMenuItem
-              key={preset.id}
-              onClick={() => setSelectedModel(preset.id)}
-              className="flex items-start gap-3"
+              onSelect={(event) => {
+                event.preventDefault();
+                setShowMoreModels(false);
+              }}
+              className="gap-2 text-sm font-medium text-foreground"
             >
-              <span className="mt-0.5 flex size-4 items-center justify-center text-[#0d0d0d] dark:text-white">
-                {isSelected ? (
-                  <CheckIcon className="size-4" />
-                ) : (
-                  <Icon width={14} height={14} />
-                )}
-              </span>
-              <span className="flex flex-1 flex-col">
-                <span className="text-sm text-foreground">{preset.name}</span>
-                <span className="text-xs text-muted-foreground">
-                  {preset.description}
-                </span>
-              </span>
+              <ChevronLeftIcon className="size-4" />
+              <span>Back to modes</span>
             </DropdownMenuItem>
-          );
-        })}
-
-        <DropdownMenuSeparator />
-
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger className="text-sm text-foreground">
-            <span>More models</span>
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent className="min-w-72">
-            {candidates.map((cand) => {
-              const isSelected = cand.id === selectedModel;
+            <DropdownMenuSeparator />
+            {renderCandidateItems(true)}
+          </>
+        ) : (
+          <>
+            {AUTO_PRESETS.map((preset) => {
+              const Icon = PRESET_ICONS[preset.id];
+              const isSelected = preset.id === selectedModel;
               return (
                 <DropdownMenuItem
-                  key={cand.id}
-                  disabled={!cand.available}
-                  onClick={() => cand.available && setSelectedModel(cand.id)}
-                  className="flex items-center gap-2.5 py-1.5"
+                  key={preset.id}
+                  onClick={() => setSelectedModel(preset.id)}
+                  className="flex items-start gap-3"
                 >
-                  <span className="flex size-3.5 shrink-0 items-center justify-center text-[#0d0d0d] dark:text-white">
-                    {isSelected ? <CheckIcon className="size-3.5" /> : null}
+                  <span className="mt-0.5 flex size-4 items-center justify-center text-[#0d0d0d] dark:text-white">
+                    {isSelected ? (
+                      <CheckIcon className="size-4" />
+                    ) : (
+                      <Icon width={14} height={14} />
+                    )}
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-sm text-foreground">
-                    {getModelDisplayName(cand.id)}
+                  <span className="flex flex-1 flex-col">
+                    <span className="text-sm text-foreground">
+                      {preset.name}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      {preset.description}
+                    </span>
                   </span>
                 </DropdownMenuItem>
               );
             })}
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
+
+            <DropdownMenuSeparator />
+
+            <DropdownMenuItem
+              onSelect={(event) => {
+                event.preventDefault();
+                setShowMoreModels(true);
+              }}
+              className="text-sm text-foreground sm:hidden"
+            >
+              <span>More models</span>
+              <ChevronRightIcon className="ml-auto size-4 text-[#6b6b6b] dark:text-[#9a9a9a]" />
+            </DropdownMenuItem>
+
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger className="hidden text-sm text-foreground sm:flex">
+                <span>More models</span>
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent className="min-w-72">
+                {renderCandidateItems()}
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

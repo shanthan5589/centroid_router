@@ -262,7 +262,7 @@ export function HighlightedCode({
     <pre
       tabIndex={0}
       className={cn(
-        "m-0 overflow-x-auto bg-card p-4 font-mono text-[13px] leading-relaxed text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset",
+        "m-0 overflow-x-auto bg-card p-4 font-mono text-[13px] leading-relaxed text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset max-sm:overflow-x-hidden max-sm:whitespace-pre-wrap max-sm:[overflow-wrap:anywhere] max-sm:p-3 max-sm:text-xs",
         className,
       )}
     >
@@ -366,7 +366,7 @@ export const CodeTabs: FC<{
         <div
           role="tablist"
           aria-label={ariaLabel}
-          className="flex items-center"
+          className="flex items-center max-sm:min-w-0 max-sm:flex-1 max-sm:overflow-x-auto"
         >
           {items.map((item, index) => {
             const selected = item.id === active.id;
@@ -382,7 +382,7 @@ export const CodeTabs: FC<{
                 onClick={() => setActiveId(item.id)}
                 onKeyDown={(event) => handleKeyDown(event, index)}
                 className={cn(
-                  "relative flex h-10 items-center px-3 text-xs font-medium transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full",
+                  "relative flex h-10 items-center px-3 text-xs font-medium transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full max-sm:shrink-0 max-sm:whitespace-nowrap",
                   selected
                     ? "text-foreground after:bg-foreground"
                     : "text-muted-foreground after:bg-transparent hover:text-foreground",
