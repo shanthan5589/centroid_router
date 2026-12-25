@@ -339,9 +339,9 @@ def create_app(
         yield
 
     app = FastAPI(
-        title="CentroidRouter Gateway",
+        title="Centroid Router Gateway",
         version="0.0.2",
-        description="Lightweight K-Means LLM routing gateway backed by CentroidRouter.",
+        description="Lightweight K-Means LLM routing gateway backed by Centroid Router.",
         docs_url="/api/docs",
         redoc_url="/api/redoc",
         openapi_url="/api/openapi.json",
