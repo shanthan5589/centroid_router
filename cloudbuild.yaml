@@ -10,6 +10,7 @@ substitutions:
   _DEPLOY_REGION: us-central1
   _REPO_NAME: centroid_router
   _SERVICE_NAME: centroid-router
+  _HEALTH_JOB_NAME: centroid-router-health-check
   _TRIGGER_ID: manual
 
 steps:
@@ -80,6 +81,24 @@ steps:
       - --labels=managed-by=gcp-cloud-build-deploy-cloud-run,commit-sha=$COMMIT_SHA,gcb-build-id=$BUILD_ID,gcb-trigger-id=$_TRIGGER_ID
       - --region=$_DEPLOY_REGION
       - --quiet
+
+  - id: UpdateHealthCheckJob
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:alpine
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        if gcloud run jobs describe "$_HEALTH_JOB_NAME" \
+          --project="$_AR_PROJECT_ID" \
+          --region="$_DEPLOY_REGION" >/dev/null 2>&1; then
+          gcloud run jobs update "$_HEALTH_JOB_NAME" \
+            --project="$_AR_PROJECT_ID" \
+            --region="$_DEPLOY_REGION" \
+            --image="$_AR_HOSTNAME/$_AR_PROJECT_ID/$_AR_REPOSITORY/$_REPO_NAME/$_SERVICE_NAME:$COMMIT_SHA" \
+            --quiet
+        else
+          echo "Health-check job not created yet; see CLOUD_RUN_HEALTH_CHECKS.md"
+        fi
 
 images:
   - $_AR_HOSTNAME/$_AR_PROJECT_ID/$_AR_REPOSITORY/$_REPO_NAME/$_SERVICE_NAME:$COMMIT_SHA

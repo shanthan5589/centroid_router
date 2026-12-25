@@ -69,6 +69,7 @@ interface RouteCandidateResult {
   avg_acc: number;
   avg_cost_usd: number;
   available: boolean;
+  health_status: "active" | "inactive" | "checking" | "unavailable";
   providers: string[];
 }
 
@@ -127,7 +128,7 @@ const NAV_GROUPS: ReadonlyArray<{
       { id: "overview", label: "Overview", icon: BookOpenIcon },
       { id: "api", label: "Quickstart", icon: RocketIcon },
       { id: "modes", label: "Routing Modes", icon: RouteIcon },
-      { id: "try-route", label: "Dry-Run Tester", icon: PlayIcon },
+      { id: "try-route", label: "Routing Preview", icon: PlayIcon },
       { id: "endpoints", label: "API Reference", icon: TerminalIcon },
       {
         id: "environment-variables",
@@ -474,6 +475,9 @@ export const DocsPage: FC<DocsPageProps> = ({ onBackToChat }) => {
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const activeSection = useActiveSection(scrollRef, SECTION_IDS);
+  const hasCheckingModels = candidates.some(
+    (candidate) => candidate.healthStatus === "checking",
+  );
 
   useEffect(() => {
     void refreshModelsFromBackend();
@@ -491,8 +495,19 @@ export const DocsPage: FC<DocsPageProps> = ({ onBackToChat }) => {
     };
   }, []);
 
+  useEffect(() => {
+    const refreshIntervalMs =
+      backendStatus === "online" && hasCheckingModels ? 1_000 : 30_000;
+    const modelRefreshTimer = window.setInterval(() => {
+      void refreshModelsFromBackend();
+    }, refreshIntervalMs);
+    return () => window.clearInterval(modelRefreshTimer);
+  }, [backendStatus, hasCheckingModels]);
+
   const baseUrl = resolveGatewayBaseUrl();
-  const activeCount = candidates.filter((candidate) => candidate.available).length;
+  const activeCount = candidates.filter(
+    (candidate) => candidate.healthStatus === "active",
+  ).length;
   const version = health?.version ?? FALLBACK_VERSION;
   const defaultLam = health?.default_lam ?? 0.1;
 
@@ -934,7 +949,7 @@ console.log(response.choices[0]?.message?.content);`;
                     <tr>
                       <th className="px-4 py-2.5 font-medium">Model value</th>
                       <th className="px-4 py-2.5 font-medium">Behavior</th>
-                      <th className="px-4 py-2.5 text-right font-medium">λ</th>
+                      <th className="px-4 py-2.5 text-right font-medium">Lambda</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border text-sm max-sm:block">
@@ -951,7 +966,7 @@ console.log(response.choices[0]?.message?.content);`;
                         </td>
                         <td className="px-4 py-2.5 text-right font-mono text-xs text-muted-foreground tabular-nums max-sm:col-start-2 max-sm:row-start-1 max-sm:p-0">
                           <span className="text-muted-foreground sm:hidden">
-                            λ{" "}
+                            Lambda{" "}
                           </span>
                           {preset.lam}
                         </td>
@@ -969,7 +984,7 @@ console.log(response.choices[0]?.message?.content);`;
                       </td>
                       <td className="px-4 py-2.5 text-right font-mono text-xs text-muted-foreground tabular-nums max-sm:col-start-2 max-sm:row-start-1 max-sm:p-0">
                         <span className="text-muted-foreground sm:hidden">
-                          λ{" "}
+                          Lambda{" "}
                         </span>
                         {defaultLam}
                       </td>
@@ -987,7 +1002,7 @@ console.log(response.choices[0]?.message?.content);`;
                       </td>
                       <td className="px-4 py-2.5 text-right font-mono text-xs text-muted-foreground max-sm:col-start-2 max-sm:row-start-1 max-sm:p-0">
                         <span className="text-muted-foreground sm:hidden">
-                          λ{" "}
+                          Lambda{" "}
                         </span>
                         —
                       </td>
@@ -999,64 +1014,96 @@ console.log(response.choices[0]?.message?.content);`;
               <p className="text-sm leading-relaxed text-muted-foreground">
                 <InlineCode>λ</InlineCode> (lambda) controls the cost penalty:
                 lower values favor accuracy; higher values favor lower cost.
-                Active models are enabled and have at least one configured
-                provider API key.
+                Active models have passed the latest scheduled inference check
+                through at least one configured provider.
               </p>
 
-              <div className="space-y-2.5 rounded-xl border border-border px-4 py-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-base font-semibold tracking-tight text-foreground">
+              <div className="overflow-hidden rounded-xl border border-border bg-card">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/50 px-4 py-2.5">
+                  <h3 className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
                     Candidate pool
                   </h3>
                   <span className="font-mono text-[11px] text-muted-foreground">
                     {activeCount} active / {candidates.length} total
                   </span>
                 </div>
-                <div className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
-                  {candidates.map((cand) => (
-                    <div
-                      key={cand.id}
-                      className="flex min-w-0 items-start justify-between gap-3 border-b border-border py-2.5 last:border-b-0 max-sm:py-3"
-                    >
-                      <div className="min-w-0">
-                        <div
-                          className={cn(
-                            "truncate text-sm font-medium",
-                            cand.available
-                              ? "text-foreground"
-                              : "text-muted-foreground",
+                <div className="grid grid-cols-1 gap-x-8 px-4 sm:grid-cols-2">
+                  {candidates.map((cand) => {
+                    const statusUnavailable =
+                      backendStatus === "offline" ||
+                      cand.healthStatus === "unavailable";
+                    const statusLabel =
+                      statusUnavailable
+                        ? "Unavailable"
+                        : cand.healthStatus === "checking"
+                          ? "Checking"
+                          : cand.healthStatus === "active"
+                            ? "Active"
+                            : "Inactive";
+                    const statusColor =
+                      statusUnavailable || cand.healthStatus === "checking"
+                        ? "text-muted-foreground"
+                        : cand.healthStatus === "active"
+                          ? "text-emerald-600 dark:text-emerald-400"
+                          : "text-red-600 dark:text-red-400";
+                    const statusDot =
+                      statusUnavailable || cand.healthStatus === "checking"
+                        ? "bg-muted-foreground"
+                        : cand.healthStatus === "active"
+                          ? "bg-emerald-500"
+                          : "bg-red-500";
+                    return (
+                      <div
+                        key={cand.id}
+                        className="flex min-w-0 items-start justify-between gap-3 border-b border-border py-2.5 last:border-b-0 max-sm:py-3"
+                      >
+                        <div className="min-w-0">
+                          <div
+                            className={cn(
+                              "truncate text-sm font-medium",
+                              cand.available
+                                ? "text-foreground"
+                                : "text-muted-foreground",
+                            )}
+                            title={getModelDisplayName(cand.id)}
+                          >
+                            {getModelDisplayName(cand.id)}
+                          </div>
+                          <div
+                            className="truncate font-mono text-[11px] text-muted-foreground"
+                            title={cand.id}
+                          >
+                            {cand.id}
+                          </div>
+                        </div>
+                        <div className="flex max-w-[50%] shrink-0 flex-col items-end gap-1 text-right">
+                          {cand.providers.length > 0 ? (
+                            <span className="text-[10px] leading-relaxed text-muted-foreground">
+                              {cand.providers
+                                .map(getProviderDisplayName)
+                                .join(" → ")}
+                            </span>
+                          ) : (
+                            <span className="text-[10px] text-muted-foreground">
+                              No providers configured
+                            </span>
                           )}
-                          title={getModelDisplayName(cand.id)}
-                        >
-                          {getModelDisplayName(cand.id)}
-                        </div>
-                        <div
-                          className="truncate font-mono text-[11px] text-muted-foreground"
-                          title={cand.id}
-                        >
-                          {cand.id}
+                          <span
+                            className={cn(
+                              "inline-flex items-center gap-1 text-[10px]",
+                              statusColor,
+                            )}
+                          >
+                            <span
+                              aria-hidden="true"
+                              className={cn("size-1.5 rounded-full", statusDot)}
+                            />
+                            {statusLabel}
+                          </span>
                         </div>
                       </div>
-                      <div className="flex max-w-[50%] shrink-0 flex-col items-end gap-0.5 text-right">
-                        {cand.providers.length > 0 ? (
-                          <span className="text-[10px] leading-relaxed text-muted-foreground">
-                            {cand.providers
-                              .map(getProviderDisplayName)
-                              .join(" → ")}
-                          </span>
-                        ) : (
-                          <span className="text-[10px] text-muted-foreground">
-                            No providers configured
-                          </span>
-                        )}
-                        {!cand.available && cand.providers.length > 0 && (
-                          <span className="text-[10px] text-muted-foreground">
-                            inactive
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             </section>
@@ -1069,7 +1116,7 @@ console.log(response.choices[0]?.message?.content);`;
             >
               <SectionHeading
                 id="try-route"
-                title="Dry-Run Routing Tester"
+                title="Routing Preview"
                 subtitle="Preview candidate rankings without an upstream LLM call."
               />
 
@@ -1214,7 +1261,7 @@ console.log(response.choices[0]?.message?.content);`;
                         sub={`embed ${routeResult.embed_ms.toFixed(2)} ms · route ${routeResult.route_ms.toFixed(2)} ms`}
                       />
                       <ResultMetric
-                        label="Selection weights"
+                        label="Routing parameters"
                         value={`λ ${routeResult.lam}`}
                         sub={`cost_norm: ${routeResult.cost_norm}`}
                       />
@@ -1293,15 +1340,25 @@ console.log(response.choices[0]?.message?.content);`;
                                     ${candidate.avg_cost_usd.toFixed(5)}
                                   </td>
                                   <td className="px-3 py-2 text-right font-mono max-sm:col-start-3 max-sm:row-start-1 max-sm:p-0">
-                                    {candidate.available ? (
-                                      <span className="text-emerald-700 dark:text-emerald-400">
-                                        ready
-                                      </span>
-                                    ) : (
-                                      <span className="text-muted-foreground">
-                                        no key
-                                      </span>
-                                    )}
+                                    <span
+                                      className={cn(
+                                        candidate.health_status === "active"
+                                          ? "text-emerald-700 dark:text-emerald-400"
+                                          : candidate.health_status ===
+                                              "inactive"
+                                            ? "text-red-700 dark:text-red-400"
+                                            : "text-muted-foreground",
+                                      )}
+                                    >
+                                      {candidate.health_status === "active"
+                                        ? "Active"
+                                        : candidate.health_status === "inactive"
+                                          ? "Inactive"
+                                          : candidate.health_status ===
+                                              "unavailable"
+                                            ? "Unavailable"
+                                            : "Checking"}
+                                    </span>
                                   </td>
                                 </tr>
                               );
@@ -1478,7 +1535,7 @@ console.log(response.choices[0]?.message?.content);`;
                 subtitle="Centroid Router routes OpenAI-compatible chat requests to candidate models."
               />
               <p className="text-sm leading-relaxed text-muted-foreground">
-                Choose a preset focused on accuracy or cost for automatic
+                Choose a preset focused on accuracy or cost-saving for automatic
                 routing, or specify a model ID to pin the request.
               </p>
             </section>
@@ -1486,7 +1543,7 @@ console.log(response.choices[0]?.message?.content);`;
               </main>
 
               <footer className="mt-14 flex flex-col gap-2 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-                <p>Centroid Router · MIT License</p>
+                <p>Centroid Router</p>
                 <a
                   href="#overview"
                   onClick={(event) => {

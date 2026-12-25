@@ -31,6 +31,7 @@ from .llm_client import (
     complete_with_fallback,
     open_stream_with_fallback,
 )
+from .model_health_store import PostgresModelHealthStore
 
 logger = logging.getLogger("centroid_router.api")
 DEFAULT_FRONTEND_DIST_DIR = Path(__file__).resolve().parent / "frontend" / "dist"
@@ -79,6 +80,7 @@ class RuntimeState:
     embedder: Any
     active_models: list[str]
     inactive_models: list[str]
+    model_health_store: PostgresModelHealthStore
 
 
 class RouteRequest(BaseModel):
@@ -127,6 +129,7 @@ def extract_routing_prompt(messages: list[ChatMessageInput]) -> str:
 def _serialize_decision(
     decision: RouteDecision,
     state: RuntimeState,
+    health_statuses: dict[str, str],
 ) -> dict[str, Any]:
     active_set = set(state.active_models)
     ranked_payload = []
@@ -144,6 +147,7 @@ def _serialize_decision(
                 "avg_acc": round(cand.avg_acc, 6),
                 "avg_cost_usd": round(cand.avg_cost, 6),
                 "available": is_avail,
+                "health_status": health_statuses.get(cand.model, "unavailable"),
                 "providers": providers,
             }
         )
@@ -323,6 +327,7 @@ def create_app(
             embedder=loaded_embedder,
             active_models=active,
             inactive_models=inactive,
+            model_health_store=PostgresModelHealthStore(),
         )
         logger.info(
             "Loaded artifact %s (%d centroids, %d active / %d inactive models)",
@@ -389,6 +394,9 @@ def create_app(
     @app.get("/v1/models")
     async def list_models(req: Request) -> dict[str, Any]:
         st = _state(req)
+        health_statuses = await run_in_threadpool(
+            st.model_health_store.read_statuses, st.router.models
+        )
         preset_ids = ["auto", *ROUTING_PRESETS.keys()]
         data = [
             {
@@ -408,6 +416,7 @@ def create_app(
                     "object": "model",
                     "type": "candidate",
                     "available": m in st.active_models,
+                    "health_status": health_statuses.get(m, "unavailable"),
                     "providers": providers,
                 }
             )
@@ -436,7 +445,10 @@ def create_app(
             cost_norm,
             allowed,
         )
-        return _serialize_decision(decision, st)
+        health_statuses = await run_in_threadpool(
+            st.model_health_store.read_statuses, st.router.models
+        )
+        return _serialize_decision(decision, st, health_statuses)
 
     @app.post("/v1/chat/completions")
     async def chat_completions(body: ChatCompletionsRequest, req: Request) -> Any:

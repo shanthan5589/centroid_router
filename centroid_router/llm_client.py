@@ -98,6 +98,23 @@ def _build_kwargs(
     return kwargs
 
 
+async def probe_model_target(target: ModelTarget, timeout_s: float = 15.0) -> bool:
+    """Makes a minimal non-streaming inference request against one provider target."""
+    kwargs = _build_kwargs(
+        target,
+        messages=[{"role": "user", "content": "."}],
+        temperature=None,
+        max_tokens=1,
+        timeout_s=timeout_s,
+        stream=False,
+    )
+    response = await litellm.acompletion(**kwargs)
+    choices = getattr(response, "choices", None)
+    if not choices or getattr(choices[0], "message", None) is None:
+        raise RuntimeError("Provider returned no completion choice")
+    return True
+
+
 def _extract_usage(response: Any) -> dict[str, int]:
     usage_obj = getattr(response, "usage", None)
     if usage_obj is None:

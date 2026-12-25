@@ -45,6 +45,7 @@ export interface AutoPreset {
 export interface CandidateModel {
   id: string;
   available: boolean;
+  healthStatus: "active" | "inactive" | "checking" | "unavailable";
   providers: string[];
 }
 
@@ -161,19 +162,84 @@ function sortCandidates(candidates: CandidateModel[]): CandidateModel[] {
 }
 
 const FALLBACK_CANDIDATES: CandidateModel[] = sortCandidates([
-  { id: "deepseek-r1-0528", available: true, providers: ["openrouter"] },
-  { id: "deepseek-v3-0324", available: true, providers: ["openrouter"] },
-  { id: "deepseek-v3.1-terminus", available: true, providers: ["openrouter"] },
-  { id: "glm-4.6", available: true, providers: ["openrouter"] },
-  { id: "kimi-k2-0905", available: true, providers: ["groq", "openrouter"] },
-  { id: "qwen3-235b-a22b-2507", available: true, providers: ["openrouter"] },
-  { id: "qwen3-235b-a22b-thinking-2507", available: true, providers: ["openrouter"] },
-  { id: "claude-sonnet-4", available: true, providers: ["openrouter"] },
-  { id: "gemini-2.5-flash", available: true, providers: ["openrouter"] },
-  { id: "gemini-2.5-pro", available: true, providers: ["openrouter"] },
-  { id: "gpt-5", available: true, providers: ["openai", "openrouter"] },
-  { id: "gpt-5-chat", available: true, providers: ["openrouter"] },
-  { id: "intern-s1", available: false, providers: [] },
+  {
+    id: "deepseek-r1-0528",
+    available: true,
+    healthStatus: "checking",
+    providers: ["openrouter"],
+  },
+  {
+    id: "deepseek-v3-0324",
+    available: true,
+    healthStatus: "checking",
+    providers: ["openrouter"],
+  },
+  {
+    id: "deepseek-v3.1-terminus",
+    available: true,
+    healthStatus: "checking",
+    providers: ["openrouter"],
+  },
+  {
+    id: "glm-4.6",
+    available: true,
+    healthStatus: "checking",
+    providers: ["openrouter"],
+  },
+  {
+    id: "kimi-k2-0905",
+    available: true,
+    healthStatus: "checking",
+    providers: ["groq", "openrouter"],
+  },
+  {
+    id: "qwen3-235b-a22b-2507",
+    available: true,
+    healthStatus: "checking",
+    providers: ["openrouter"],
+  },
+  {
+    id: "qwen3-235b-a22b-thinking-2507",
+    available: true,
+    healthStatus: "checking",
+    providers: ["openrouter"],
+  },
+  {
+    id: "claude-sonnet-4",
+    available: true,
+    healthStatus: "checking",
+    providers: ["openrouter"],
+  },
+  {
+    id: "gemini-2.5-flash",
+    available: true,
+    healthStatus: "checking",
+    providers: ["openrouter"],
+  },
+  {
+    id: "gemini-2.5-pro",
+    available: true,
+    healthStatus: "checking",
+    providers: ["openrouter"],
+  },
+  {
+    id: "gpt-5",
+    available: true,
+    healthStatus: "checking",
+    providers: ["openai", "openrouter"],
+  },
+  {
+    id: "gpt-5-chat",
+    available: true,
+    healthStatus: "checking",
+    providers: ["openrouter"],
+  },
+  {
+    id: "intern-s1",
+    available: false,
+    healthStatus: "checking",
+    providers: [],
+  },
 ]);
 
 interface RoutingStoreState {
@@ -235,6 +301,7 @@ export async function refreshModelsFromBackend(): Promise<void> {
           id: string;
           type?: string;
           available?: boolean;
+          health_status?: "active" | "inactive" | "checking" | "unavailable";
           providers?: string[];
         }>;
       };
@@ -244,18 +311,32 @@ export async function refreshModelsFromBackend(): Promise<void> {
           .map((item) => ({
             id: item.id,
             available: Boolean(item.available),
+            healthStatus:
+              item.health_status === "active" ||
+              item.health_status === "inactive" ||
+              item.health_status === "checking" ||
+              item.health_status === "unavailable"
+                ? item.health_status
+                : "unavailable",
             providers: item.providers ?? [],
           })),
       );
 
       state = {
         ...state,
-        candidates: items.length > 0 ? items : FALLBACK_CANDIDATES,
+        candidates: items,
         backendStatus: "online",
       };
       emit();
     } catch {
-      state = { ...state, backendStatus: "offline" };
+      state = {
+        ...state,
+        candidates: state.candidates.map((candidate) => ({
+          ...candidate,
+          healthStatus: "checking",
+        })),
+        backendStatus: "offline",
+      };
       emit();
     } finally {
       inflightFetch = null;
