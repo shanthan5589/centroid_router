@@ -116,9 +116,9 @@ On the held-out Test set, routers tuned for accuracy rely mostly on `gpt-5`, `ge
 2. **Assign:** At inference time, encode the incoming query into a unit vector and route it to the single centroid with the highest cosine similarity (argmax, with no similarity threshold rejection).
 3. **Select:** Within that winning cluster $k$, pick the model with the highest net score after subtracting a normalized cost penalty scaled by $\lambda$:
 
-   ```math
+   $$
    m^*(k;\lambda) = \arg\max_m \left[\bar{s}_{k,m} - \lambda \frac{\bar{c}_{k,m}}{\text{denom}}\right]
-   ```
+   $$
 
    Higher accuracy adds to the score and higher cost subtracts from it, so argmax picks the strongest accuracy-for-the-price model in that cluster. At $\lambda=0$, selection uses accuracy alone; larger $\lambda$ penalizes cost more heavily. Because cluster statistics are stored once during `fit()`, tuning $\lambda$ only updates a $K \times M$ lookup table ($O(KM)$) without refitting K-Means.
 
