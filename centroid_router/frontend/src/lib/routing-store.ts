@@ -246,6 +246,7 @@ interface RoutingStoreState {
   selectedModel: string;
   candidates: CandidateModel[];
   backendStatus: "loading" | "online" | "offline";
+  healthStatusUpdatedAt: string | null;
 }
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/+$/, "") ?? "";
@@ -258,6 +259,7 @@ let state: RoutingStoreState = {
   selectedModel: "auto-accurate",
   candidates: FALLBACK_CANDIDATES,
   backendStatus: "loading",
+  healthStatusUpdatedAt: null,
 };
 
 const listeners = new Set<() => void>();
@@ -304,6 +306,7 @@ export async function refreshModelsFromBackend(): Promise<void> {
           health_status?: "active" | "inactive" | "checking" | "unavailable";
           providers?: string[];
         }>;
+        health_status_updated_at?: string | null;
       };
       const items = sortCandidates(
         (payload.data ?? [])
@@ -326,6 +329,10 @@ export async function refreshModelsFromBackend(): Promise<void> {
         ...state,
         candidates: items,
         backendStatus: "online",
+        healthStatusUpdatedAt:
+          typeof payload.health_status_updated_at === "string"
+            ? payload.health_status_updated_at
+            : null,
       };
       emit();
     } catch {
@@ -336,6 +343,7 @@ export async function refreshModelsFromBackend(): Promise<void> {
           healthStatus: "checking",
         })),
         backendStatus: "offline",
+        healthStatusUpdatedAt: null,
       };
       emit();
     } finally {

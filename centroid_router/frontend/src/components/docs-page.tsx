@@ -456,9 +456,20 @@ function ResultMetric({
   );
 }
 
+function formatRelativeUpdated(isoTimestamp: string | null): string | null {
+  if (!isoTimestamp) return null;
+  const parsedMs = Date.parse(isoTimestamp);
+  if (Number.isNaN(parsedMs)) return null;
+  const diffMs = Math.max(0, Date.now() - parsedMs);
+  if (diffMs < 60_000) return "just now";
+  if (diffMs < 3_600_000) return `${Math.floor(diffMs / 60_000)}m ago`;
+  if (diffMs < 86_400_000) return `${Math.floor(diffMs / 3_600_000)}h ago`;
+  return `${Math.floor(diffMs / 86_400_000)}d ago`;
+}
+
 export const DocsPage: FC<DocsPageProps> = ({ onBackToChat }) => {
   const { isDark, toggleTheme } = useTheme();
-  const { candidates, backendStatus } = useRoutingStore();
+  const { candidates, backendStatus, healthStatusUpdatedAt } = useRoutingStore();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [health, setHealth] = useState<HealthInfo | null>(null);
 
@@ -508,6 +519,7 @@ export const DocsPage: FC<DocsPageProps> = ({ onBackToChat }) => {
   const activeCount = candidates.filter(
     (candidate) => candidate.healthStatus === "active",
   ).length;
+  const lastUpdatedLabel = formatRelativeUpdated(healthStatusUpdatedAt);
   const version = health?.version ?? FALLBACK_VERSION;
   const defaultLam = health?.default_lam ?? 0.1;
 
@@ -1025,10 +1037,26 @@ console.log(response.choices[0]?.message?.content);`;
                   </h3>
                   <span className="font-mono text-[11px] text-muted-foreground">
                     {activeCount} active / {candidates.length} total
+                    {lastUpdatedLabel ? (
+                      <span
+                        title={
+                          healthStatusUpdatedAt
+                            ? new Date(healthStatusUpdatedAt).toLocaleString()
+                            : undefined
+                        }
+                      >
+                        {" · "}Updated {lastUpdatedLabel}
+                      </span>
+                    ) : null}
                   </span>
                 </div>
-                <div className="grid grid-cols-1 gap-x-8 px-4 sm:grid-cols-2">
-                  {candidates.map((cand) => {
+                <div
+                  className="grid grid-flow-row grid-cols-1 gap-x-8 px-4 sm:grid-flow-col sm:grid-cols-2"
+                  style={{
+                    gridTemplateRows: `repeat(${Math.max(1, Math.ceil(candidates.length / 2))}, minmax(0, auto))`,
+                  }}
+                >
+                  {candidates.map((cand, index) => {
                     const statusUnavailable =
                       backendStatus === "offline" ||
                       cand.healthStatus === "unavailable";
@@ -1055,7 +1083,12 @@ console.log(response.choices[0]?.message?.content);`;
                     return (
                       <div
                         key={cand.id}
-                        className="flex min-w-0 items-start justify-between gap-3 border-b border-border py-2.5 last:border-b-0 max-sm:py-3"
+                        className={cn(
+                          "flex min-w-0 items-start justify-between gap-3 border-b border-border py-2.5 max-sm:py-3",
+                          (index === Math.ceil(candidates.length / 2) - 1 ||
+                            index === candidates.length - 1) && "sm:border-b-0",
+                          "max-sm:last:border-b-0",
+                        )}
                       >
                         <div className="min-w-0">
                           <div

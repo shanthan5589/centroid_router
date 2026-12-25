@@ -394,8 +394,8 @@ def create_app(
     @app.get("/v1/models")
     async def list_models(req: Request) -> dict[str, Any]:
         st = _state(req)
-        health_statuses = await run_in_threadpool(
-            st.model_health_store.read_statuses, st.router.models
+        health_statuses, health_updated_at = await run_in_threadpool(
+            st.model_health_store.read_snapshot, st.router.models
         )
         preset_ids = ["auto", *ROUTING_PRESETS.keys()]
         data = [
@@ -420,7 +420,11 @@ def create_app(
                     "providers": providers,
                 }
             )
-        return {"object": "list", "data": data}
+        return {
+            "object": "list",
+            "data": data,
+            "health_status_updated_at": health_updated_at,
+        }
 
     @app.post("/route")
     async def route_only(body: RouteRequest, req: Request) -> dict[str, Any]:

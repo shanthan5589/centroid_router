@@ -31,6 +31,7 @@ class PostgresModelHealthStore:
         self._cache_loaded_at = 0.0
         self._cache_model_ids: tuple[str, ...] = ()
         self._cache: dict[str, str] = {}
+        self._cache_updated_at: dict[str, datetime] = {}
 
     @property
     def configured(self) -> bool:
@@ -83,6 +84,7 @@ class PostgresModelHealthStore:
                 )
         with self._cache_lock:
             self._cache_loaded_at = 0.0
+            self._cache_updated_at = {}
 
     def read_statuses(self, model_ids: Iterable[str]) -> dict[str, str]:
         requested = tuple(model_ids)
@@ -117,12 +119,15 @@ class PostgresModelHealthStore:
                     type(exc).__name__,
                 )
                 statuses = {model_id: "unavailable" for model_id in requested}
+                updated_at_by_model: dict[str, datetime] = {}
             else:
                 current_time = datetime.now(timezone.utc)
                 statuses = {model_id: "unavailable" for model_id in requested}
+                updated_at_by_model = {}
                 for model_id, status, checked_at, updated_at in rows:
                     if status not in VALID_STATUSES:
                         continue
+                    updated_at_by_model[model_id] = updated_at
                     if status == "checking":
                         age = current_time - updated_at
                         statuses[model_id] = (
@@ -135,6 +140,22 @@ class PostgresModelHealthStore:
                         )
 
             self._cache = statuses
+            self._cache_updated_at = updated_at_by_model
             self._cache_model_ids = requested
             self._cache_loaded_at = now
             return dict(statuses)
+
+    def read_snapshot(
+        self,
+        model_ids: Iterable[str],
+    ) -> tuple[dict[str, str], str | None]:
+        requested = tuple(model_ids)
+        statuses = self.read_statuses(requested)
+        if not self._database_url:
+            return statuses, None
+
+        with self._cache_lock:
+            if requested != self._cache_model_ids or not self._cache_updated_at:
+                return statuses, None
+            last_updated = max(self._cache_updated_at.values()).isoformat()
+        return statuses, last_updated
