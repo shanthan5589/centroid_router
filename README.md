@@ -116,7 +116,9 @@ On the held-out Test set, routers tuned for accuracy rely mostly on `gpt-5`, `ge
 2. **Assign:** At inference time, encode the incoming query into a unit vector and route it to the single centroid with the highest cosine similarity (argmax, with no similarity threshold rejection).
 3. **Select:** Within that winning cluster $k$, pick the model with the highest net score after subtracting a normalized cost penalty scaled by $\lambda$:
 
-   $$m^*(k;\lambda) = \arg\max_m \left[\bar{s}_{k,m} - \lambda \frac{\bar{c}_{k,m}}{\text{denom}}\right]$$
+   ```math
+   m^*(k;\lambda) = \arg\max_m \left[\bar{s}_{k,m} - \lambda \frac{\bar{c}_{k,m}}{\text{denom}}\right]
+   ```
 
    Higher accuracy adds to the score and higher cost subtracts from it, so argmax picks the strongest accuracy-for-the-price model in that cluster. At $\lambda=0$, selection uses accuracy alone; larger $\lambda$ penalizes cost more heavily. Because cluster statistics are stored once during `fit()`, tuning $\lambda$ only updates a $K \times M$ lookup table ($O(KM)$) without refitting K-Means.
 
@@ -129,45 +131,80 @@ Cost normalization (global vs. cluster): Accuracy lies in $[0, 1]$, whereas raw 
 
 ## Quickstart
 
-Requires Python 3.10+ and Node.js (with npm).
+Requires Python 3.12+, Node.js 18+ with npm. Live chat needs a provider API key; the `/route` dry-run works without one.
 
-1. Clone the repository and install backend and frontend dependencies:
+### Install
 
 ```bash
 git clone https://github.com/shanthan5589/centroid_router.git
 cd centroid_router
-python3 -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 npm install --prefix centroid_router/frontend
-```
-
-2. Configure at least one provider API key:
-
-```bash
 cp centroid_router/.env.example .env
 ```
 
-See [the example configuration](centroid_router/.env.example) for all options and then open `.env` and add your API key(s). 
+Add a provider key to `.env`. The enabled routes and their key names are listed in [`models_registry.yaml`](centroid_router/models_registry.yaml).
 
-3. Start the backend and web UI:
+### Start
 
 ```bash
 ./dev.sh
 ```
 
-Once both servers are ready, open http://localhost:5173 in your browser. 
+Open the [chat UI](http://localhost:5173) or the [API guide](http://localhost:5173/docs).
 
-**Windows without bash:** Start the backend (in one terminal) and frontend (in another terminal) separately:
-```
-.venv\Scripts\uvicorn centroid_router.app:app --port 8000` 
+### Send a request
+
+In a second terminal, run:
+
+```bash
+curl http://127.0.0.1:8000/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "auto-accurate",
+    "messages": [
+      {"role": "user", "content": "Explain K-Means routing in one sentence."}
+    ]
+  }'
 ```
 
-```
-npm --prefix centroid_router/frontend run dev
+The provider key stays on the server; this request needs no bearer token.
+
+<details>
+<summary>Windows PowerShell</summary>
+
+From the repository root, install the dependencies and copy the example environment file:
+
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+npm install --prefix centroid_router/frontend
+Copy-Item centroid_router\.env.example .env
 ```
 
-then open http://localhost:5173 in your browser.
+Add a provider key to `.env`, then start the backend:
+
+```powershell
+.venv\Scripts\python.exe -m uvicorn centroid_router.app:app --host 127.0.0.1 --port 8000
+```
+
+To run the web UI, start the frontend in a second terminal:
+
+```powershell
+npm --prefix centroid_router/frontend run dev -- --host 0.0.0.0
+```
+
+Use `curl.exe` from another terminal to test the API:
+
+```powershell
+curl.exe http://127.0.0.1:8000/v1/chat/completions `
+  -H "Content-Type: application/json" `
+  -d '{"model":"auto-accurate","messages":[{"role":"user","content":"Explain K-Means routing in one sentence."}]}'
+```
+
+</details>
 
 ## License
 

@@ -1,11 +1,11 @@
 import {
+  BookOpenIcon,
   MenuIcon,
   MoonIcon,
   PanelLeftIcon,
   SunIcon,
 } from "lucide-react";
 import {
-  useEffect,
   useState,
   type FC,
   type MouseEvent,
@@ -26,6 +26,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { useTheme } from "@/hooks/use-theme";
 import { cn } from "@/lib/utils";
 import { useAuiState } from "@assistant-ui/react";
 
@@ -39,6 +40,7 @@ type CloneThreadShellProps = {
   headerContent?: ReactNode;
   sheetTitle?: ReactNode;
   showSearch?: boolean;
+  onOpenDocs?: () => void;
 };
 
 export const CloneThreadShell: FC<CloneThreadShellProps> = ({
@@ -51,27 +53,15 @@ export const CloneThreadShell: FC<CloneThreadShellProps> = ({
   headerContent,
   sheetTitle,
   showSearch = true,
+  onOpenDocs,
 }) => {
   const [internalCollapsed, setInternalCollapsed] = useState(true);
   const [internalMobileOpen, setInternalMobileOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const [isDark, setIsDark] = useState(() =>
-    typeof document !== "undefined"
-      ? document.documentElement.classList.contains("dark")
-      : false,
-  );
+  const { isDark, toggleTheme } = useTheme();
   const hasThreads = useAuiState(
     (s) => (s.threads?.threadIds?.length ?? 0) > 0,
   );
-
-  useEffect(() => {
-    document.documentElement.classList.toggle("dark", isDark);
-    try {
-      localStorage.setItem("centroid-theme", isDark ? "dark" : "light");
-    } catch {
-      // ignore storage failures
-    }
-  }, [isDark]);
 
   const collapsedControlled = collapsed !== undefined;
   const mobileControlled = mobileSidebarOpen !== undefined;
@@ -179,13 +169,25 @@ export const CloneThreadShell: FC<CloneThreadShellProps> = ({
           />
         </ThreadListRoot>
 
-        <div className="flex h-12 shrink-0 items-center px-2">
+        <div className="flex flex-col gap-1 px-2 py-2">
+          {onOpenDocs && (
+            <TooltipIconButton
+              variant="ghost"
+              size="icon"
+              tooltip="API & Docs"
+              side="right"
+              onClick={onOpenDocs}
+              className="size-8 text-muted-foreground hover:text-foreground"
+            >
+              <BookOpenIcon className="size-4" />
+            </TooltipIconButton>
+          )}
           <TooltipIconButton
             variant="ghost"
             size="icon"
             tooltip={isDark ? "Switch to light mode" : "Switch to dark mode"}
             side="right"
-            onClick={() => setIsDark((prev) => !prev)}
+            onClick={toggleTheme}
             className="size-8 text-muted-foreground hover:text-foreground"
           >
             {isDark ? (
@@ -222,11 +224,11 @@ export const CloneThreadShell: FC<CloneThreadShellProps> = ({
           >
             <ThreadList />
           </div>
-          <div className="flex h-12 shrink-0 items-center border-t border-border px-3">
+          <div className="flex h-12 shrink-0 items-center justify-between border-t border-border px-3">
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => setIsDark((prev) => !prev)}
+              onClick={toggleTheme}
               className="gap-2 text-muted-foreground hover:text-foreground"
             >
               {isDark ? (
@@ -241,6 +243,20 @@ export const CloneThreadShell: FC<CloneThreadShellProps> = ({
                 </>
               )}
             </Button>
+            {onOpenDocs && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setMobileOpen(false);
+                  onOpenDocs();
+                }}
+                className="gap-1.5 text-muted-foreground hover:text-foreground"
+              >
+                <BookOpenIcon className="size-4" />
+                <span>Docs</span>
+              </Button>
+            )}
           </div>
         </SheetContent>
       </Sheet>

@@ -342,6 +342,9 @@ def create_app(
         title="CentroidRouter Gateway",
         version="0.0.2",
         description="Lightweight K-Means LLM routing gateway backed by CentroidRouter.",
+        docs_url="/api/docs",
+        redoc_url="/api/redoc",
+        openapi_url="/api/openapi.json",
         lifespan=lifespan,
     )
 

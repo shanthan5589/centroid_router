@@ -9,7 +9,9 @@ import {
   useRemoteThreadListRuntime,
   type RemoteThreadListAdapter,
 } from "@assistant-ui/react";
+import { useEffect, useState } from "react";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { DocsPage } from "@/components/docs-page";
 import { GrokChat } from "@/components/grok-chat";
 import { centroidModelAdapter } from "@/lib/centroid-adapter";
 
@@ -70,7 +72,30 @@ function useCentroidThreadRuntime() {
   });
 }
 
+function normalizePath(pathname: string): string {
+  const trimmed = pathname.replace(/\/+$/, "");
+  return trimmed || "/";
+}
+
 export function App() {
+  const [pathname, setPathname] = useState(() =>
+    typeof window !== "undefined" ? normalizePath(window.location.pathname) : "/",
+  );
+
+  useEffect(() => {
+    const onPopState = () => setPathname(normalizePath(window.location.pathname));
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  const navigate = (to: "/" | "/docs") => {
+    const target = normalizePath(to);
+    if (target !== pathname) {
+      window.history.pushState(null, "", target);
+      setPathname(target);
+    }
+  };
+
   const runtime = useRemoteThreadListRuntime({
     runtimeHook: useCentroidThreadRuntime,
     adapter: threadListAdapter,
@@ -80,7 +105,11 @@ export function App() {
     <AssistantRuntimeProvider runtime={runtime}>
       <TooltipProvider delayDuration={300}>
         <div className="h-dvh w-screen overflow-hidden">
-          <GrokChat />
+          {pathname === "/docs" ? (
+            <DocsPage onBackToChat={() => navigate("/")} />
+          ) : (
+            <GrokChat onOpenDocs={() => navigate("/docs")} />
+          )}
         </div>
       </TooltipProvider>
     </AssistantRuntimeProvider>

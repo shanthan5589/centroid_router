@@ -35,8 +35,8 @@ export const CentroidMark: FC<{ className?: string }> = ({ className }) => (
       <circle cx="28" cy="18" r="2.2" fill="currentColor" opacity="0.48" />
       <circle cx="27.5" cy="27" r="2.2" fill="currentColor" opacity="0.48" />
     </svg>
-    <span className="text-[28px] font-semibold tracking-tight leading-none">
-      CentroidRouter
+    <span className="text-[28px] leading-none font-semibold tracking-tight whitespace-nowrap">
+      Centroid Router
     </span>
   </div>
 );

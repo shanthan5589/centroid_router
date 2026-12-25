@@ -11,6 +11,7 @@ import {
 } from "@assistant-ui/react";
 import {
   ArrowUpIcon,
+  BookOpenIcon,
   CheckIcon,
   ChevronDownIcon,
   Coins,
@@ -24,7 +25,6 @@ import {
   ThumbsDown,
   ThumbsUp,
   XIcon,
-  Zap,
 } from "lucide-react";
 import { useEffect, type FC } from "react";
 import { CloneThreadShell } from "@/components/clone-thread-shell";
@@ -45,16 +45,32 @@ import {
   AUTO_PRESETS,
   getModeDisplayName,
   getModelDisplayName,
+  getProviderDisplayName,
   refreshModelsFromBackend,
   setSelectedModel,
   useRoutingStore,
   type GatewayMeta,
 } from "@/lib/routing-store";
 
-export const GrokChat: FC = () => {
+export const GrokChat: FC<{ onOpenDocs?: () => void }> = ({
+  onOpenDocs,
+}) => {
   return (
-    <CloneThreadShell>
-      <ThreadPrimitive.Root className="flex h-full flex-col items-stretch bg-[#fdfdfd] px-4 dark:bg-[#141414]">
+    <CloneThreadShell onOpenDocs={onOpenDocs}>
+      <ThreadPrimitive.Root className="relative flex h-full flex-col items-stretch bg-[#fdfdfd] px-4 dark:bg-[#141414]">
+        {onOpenDocs && (
+          <a
+            href="/docs"
+            onClick={(e) => {
+              e.preventDefault();
+              onOpenDocs();
+            }}
+            className="absolute top-3 right-4 z-10 inline-flex h-8 items-center gap-1.5 rounded-full border border-[#e5e5e5] bg-[#f8f8f8] px-3 text-xs font-medium text-[#6b6b6b] transition-colors hover:bg-[#f0f0f0] hover:text-[#0d0d0d] dark:border-[#2a2a2a] dark:bg-[#212121] dark:text-[#9a9a9a] dark:hover:bg-[#2a2a2a] dark:hover:text-white"
+          >
+            <BookOpenIcon className="size-3.5" />
+            <span>API &amp; Docs</span>
+          </a>
+        )}
         <AuiIf condition={(s) => s.thread.isEmpty}>
           <div className="flex h-full flex-col items-center justify-center">
             <CentroidMark className="mb-6 h-10 text-[#0d0d0d] dark:text-white" />
@@ -70,7 +86,7 @@ export const GrokChat: FC = () => {
           </ThreadPrimitive.Viewport>
           <Composer />
           <p className="mx-auto w-full max-w-3xl pb-2 text-center text-xs text-[#9a9a9a]">
-            CentroidRouter can make mistakes. Verify important information.
+            Centroid Router can make mistakes. Verify important information.
           </p>
         </AuiIf>
       </ThreadPrimitive.Root>
@@ -153,8 +169,7 @@ function PaperclipIcon() {
 
 const PRESET_ICONS = {
   "auto-accurate": Sparkles,
-  "auto-balanced": Zap,
-  "auto-frugal": Coins,
+  "auto-cost-saving": Coins,
 } as const;
 
 const CentroidModelPicker: FC = () => {
@@ -421,6 +436,16 @@ const CentroidTelemetryDisplay: FC = () => {
               {getModelDisplayName(meta.selected_model)}
             </span>
           </div>
+          {meta.provider && (
+            <div className="flex items-center justify-between gap-4">
+              <span className="whitespace-nowrap text-[#6b6b6b] dark:text-[#9a9a9a]">
+                Provider
+              </span>
+              <span className="font-mono whitespace-nowrap text-[#0d0d0d] dark:text-white">
+                {getProviderDisplayName(meta.provider)}
+              </span>
+            </div>
+          )}
           <div className="flex items-center justify-between gap-4">
             <span className="whitespace-nowrap text-[#6b6b6b] dark:text-[#9a9a9a]">
               Mode

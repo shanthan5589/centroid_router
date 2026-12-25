@@ -36,7 +36,7 @@ export interface GatewayMeta {
 }
 
 export interface AutoPreset {
-  id: "auto-accurate" | "auto-balanced" | "auto-frugal";
+  id: "auto-accurate" | "auto-cost-saving";
   name: string;
   description: string;
   lam: number;
@@ -64,8 +64,24 @@ const MODEL_DISPLAY_NAMES: Record<string, string> = {
   "intern-s1": "Intern S1",
 };
 
+const PROVIDER_DISPLAY_NAMES: Record<string, string> = {
+  openai: "OpenAI",
+  openrouter: "OpenRouter",
+  groq: "Groq",
+  deepseek: "DeepSeek",
+  modelscope: "ModelScope",
+  intern: "InternLM",
+  anthropic: "Anthropic",
+  gemini: "Gemini",
+};
+
 export function getModelDisplayName(modelId: string): string {
   return MODEL_DISPLAY_NAMES[modelId] ?? modelId;
+}
+
+export function getProviderDisplayName(provider: string): string {
+  const normalized = provider.trim().toLowerCase();
+  return PROVIDER_DISPLAY_NAMES[normalized] ?? provider;
 }
 
 export function getModeDisplayName(mode: string): string {
@@ -84,14 +100,8 @@ export const AUTO_PRESETS: readonly AutoPreset[] = [
     description: "Max accuracy",
     lam: 0.002121,
   },
-  // {
-  //   id: "auto-balanced",
-  //   name: "Balanced",
-  //   description: "Default. Best trade-off",
-  //   lam: 0.1,
-  // },
   {
-    id: "auto-frugal",
+    id: "auto-cost-saving",
     name: "Cost Saving",
     description: "Lowest cost",
     lam: 0.075431,
@@ -179,7 +189,6 @@ export function apiUrl(path: string): string {
 }
 
 let state: RoutingStoreState = {
-  // selectedModel: "auto-balanced",
   selectedModel: "auto-accurate",
   candidates: FALLBACK_CANDIDATES,
   backendStatus: "loading",

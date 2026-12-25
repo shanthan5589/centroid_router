@@ -17,8 +17,7 @@ DEFAULT_REGISTRY_PATH = PACKAGE_DIR / "models_registry.yaml"
 # Hand-chosen gateway defaults; these are not selected from benchmark validation.
 ROUTING_PRESETS: dict[str, float] = {
     "auto-accurate": 0.002121,
-    # "auto-balanced": 0.10,
-    "auto-frugal": 0.075431,
+    "auto-cost-saving": 0.075431,
 }
 
 

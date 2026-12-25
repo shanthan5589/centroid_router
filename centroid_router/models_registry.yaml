@@ -11,34 +11,28 @@ models:
         litellm_model: openai/gpt-5
         env_key: OPENAI_API_KEY
       - provider: openrouter
-        litellm_model: openrouter/openai/gpt-5
+        litellm_model: openrouter/openai/gpt-5:floor
         env_key: OPENROUTER_API_KEY
 
   gpt-5-chat:
     enabled: true
     targets:
       - provider: openrouter
-        litellm_model: openrouter/openai/gpt-5-chat
+        litellm_model: openrouter/openai/gpt-5-chat:floor
         env_key: OPENROUTER_API_KEY
 
   gemini-2.5-flash:
     enabled: true
     targets:
-      - provider: gemini
-        litellm_model: gemini/gemini-2.5-flash
-        env_key: GEMINI_API_KEY
       - provider: openrouter
-        litellm_model: openrouter/google/gemini-2.5-flash
+        litellm_model: openrouter/google/gemini-2.5-flash:floor
         env_key: OPENROUTER_API_KEY
 
   gemini-2.5-pro:
     enabled: true
     targets:
-      - provider: gemini
-        litellm_model: gemini/gemini-2.5-pro
-        env_key: GEMINI_API_KEY
       - provider: openrouter
-        litellm_model: openrouter/google/gemini-2.5-pro
+        litellm_model: openrouter/google/gemini-2.5-pro:floor
         env_key: OPENROUTER_API_KEY
 
   kimi-k2-0905:
@@ -48,71 +42,62 @@ models:
         litellm_model: groq/moonshotai/kimi-k2-instruct-0905
         env_key: GROQ_API_KEY
       - provider: openrouter
-        litellm_model: openrouter/moonshotai/kimi-k2-0905
+        litellm_model: openrouter/moonshotai/kimi-k2-0905:floor
         env_key: OPENROUTER_API_KEY
 
   claude-sonnet-4:
     enabled: true
     targets:
-      - provider: anthropic
-        litellm_model: anthropic/claude-sonnet-4-20250514
-        env_key: ANTHROPIC_API_KEY
       - provider: openrouter
-        litellm_model: openrouter/anthropic/claude-sonnet-4
+        litellm_model: openrouter/anthropic/claude-sonnet-4:floor
         env_key: OPENROUTER_API_KEY
 
   qwen3-235b-a22b-2507:
     enabled: true
     targets:
       - provider: openrouter
-        litellm_model: openrouter/qwen/qwen3-235b-a22b-2507
+        litellm_model: openrouter/qwen/qwen3-235b-a22b-2507:floor
         env_key: OPENROUTER_API_KEY
 
   qwen3-235b-a22b-thinking-2507:
     enabled: true
     targets:
       - provider: openrouter
-        litellm_model: openrouter/qwen/qwen3-235b-a22b-thinking-2507
+        litellm_model: openrouter/qwen/qwen3-235b-a22b-thinking-2507:floor
         env_key: OPENROUTER_API_KEY
 
   deepseek-v3.1-terminus:
     enabled: true
     targets:
       - provider: openrouter
-        litellm_model: openrouter/deepseek/deepseek-v3.1-terminus
+        litellm_model: openrouter/deepseek/deepseek-v3.1-terminus:floor
         env_key: OPENROUTER_API_KEY
 
   deepseek-v3-0324:
     enabled: true
     targets:
-      - provider: deepseek
-        litellm_model: deepseek/deepseek-chat
-        env_key: DEEPSEEK_API_KEY
       - provider: openrouter
-        litellm_model: openrouter/deepseek/deepseek-chat-v3-0324
+        litellm_model: openrouter/deepseek/deepseek-chat-v3-0324:floor
         env_key: OPENROUTER_API_KEY
 
   deepseek-r1-0528:
     enabled: true
     targets:
-      - provider: deepseek
-        litellm_model: deepseek/deepseek-reasoner
-        env_key: DEEPSEEK_API_KEY
       - provider: openrouter
-        litellm_model: openrouter/deepseek/deepseek-r1-0528
+        litellm_model: openrouter/deepseek/deepseek-r1-0528:floor
         env_key: OPENROUTER_API_KEY
 
   glm-4.6:
     enabled: true
     targets:
       - provider: openrouter
-        litellm_model: openrouter/z-ai/glm-4.6
+        litellm_model: openrouter/z-ai/glm-4.6:floor
         env_key: OPENROUTER_API_KEY
 
   intern-s1:
-    enabled: true
+    enabled: False
     targets:
-      - provider: intern
-        litellm_model: openai/intern-s1
-        env_key: INTERN_API_KEY
-        api_base: https://intern.openxlab.org.cn/api/v1/
+      - provider: modelscope
+        litellm_model: openai/Shanghai_AI_Laboratory/Intern-S1
+        env_key: MODELSCOPE_API_KEY
+        api_base: https://api-inference.modelscope.ai/v1
